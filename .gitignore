@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+
+# PHP / Laravel
+vendor/
+node_modules/
+
+# Logs
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local backup
+backups/
