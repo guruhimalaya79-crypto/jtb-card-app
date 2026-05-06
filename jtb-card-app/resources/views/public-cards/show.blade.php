@@ -1,93 +1,268 @@
 @php
-    $companyAttributes = $companySetting?->getAttributes() ?? [];
-    $employeeAttributes = $employee?->getAttributes() ?? [];
+    use Illuminate\Support\Facades\Storage;
 
-    $companyNameEn = $companyAttributes['company_name_en'] ?? 'PT JTB Bali';
-    $companyNameJa = $companyAttributes['company_name_ja'] ?? null;
+    $company = $companySetting ?? $company ?? null;
+    $actionLinks = $actionLinks ?? $links ?? $actions ?? $actionUrls ?? [];
 
-    $companyAddressEn = $companyAttributes['address_en']
-        ?? $companyAttributes['office_address']
-        ?? $companyAttributes['address']
+    $toPublicUrl = function ($path) {
+        if (blank($path)) {
+            return null;
+        }
+
+        if (is_array($path)) {
+            $path = reset($path);
+        }
+
+        if (blank($path)) {
+            return null;
+        }
+
+        $path = str_replace('\\', '/', $path);
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        $path = ltrim($path, '/');
+
+        if (str_starts_with($path, 'public/')) {
+            $path = substr($path, strlen('public/'));
+        }
+
+        return asset('storage/' . $path);
+    };
+
+    $linkFor = function (string $key) use ($actionLinks) {
+        $value = data_get($actionLinks, "{$key}.url")
+            ?? data_get($actionLinks, "{$key}.href")
+            ?? data_get($actionLinks, $key);
+
+        return is_string($value) ? $value : null;
+    };
+
+    $nameEn = $employee->full_name_en
+        ?? $employee->name_en
+        ?? $employee->display_name
+        ?? 'Employee Name';
+
+    $nameJa = $employee->full_name_ja
+        ?? $employee->name_ja
         ?? null;
 
-    $companyAddressJa = $companyAttributes['address_ja'] ?? null;
-
-    $companyPhone = $companyAttributes['phone']
-        ?? $companyAttributes['office_phone']
+    $positionEn = $employee->position?->name_en
+        ?? $employee->title_en
+        ?? $employee->job_title_en
         ?? null;
 
-    $companyEmail = $companyAttributes['email_general']
-        ?? $companyAttributes['email']
+    $positionJa = $employee->position?->name_ja
+        ?? $employee->title_ja
+        ?? $employee->job_title_ja
         ?? null;
 
-    $companyWebsite = $companyAttributes['website'] ?? null;
-    $companyLogo = $companyAttributes['logo'] ?? null;
-
-    $fullNameEn = $employeeAttributes['full_name_en']
-        ?? $employeeAttributes['name_en']
-        ?? '-';
-
-    $fullNameJa = $employeeAttributes['full_name_ja']
-        ?? $employeeAttributes['name_ja']
+    $departmentName = $employee->department?->name_en
+        ?? $employee->department?->name
         ?? null;
 
-    $email = $employeeAttributes['email'] ?? null;
+    $groupName = $employee->group_name ?? null;
 
-    $officePhone = $employeeAttributes['phone']
-        ?? $employeeAttributes['office_phone']
-        ?? $companyPhone
+    $companyNameEn = $company?->company_name_en
+        ?? $company?->name_en
+        ?? 'PT JTB Indonesia';
+
+    $companyNameJa = $company?->company_name_ja
+        ?? $company?->name_ja
         ?? null;
 
-    $mobilePhone = $employeeAttributes['mobile_phone'] ?? null;
-
-    $employeeWebsite = $employeeAttributes['website']
-        ?? $companyWebsite
+    $officeName = $employee->office_name
+        ?? $company?->office_name
         ?? null;
 
-    $officeAddress = $employeeAttributes['address']
-        ?? $employeeAttributes['office_address']
-        ?? $companyAddressEn
+    $officeAddress = $employee->office_address
+        ?? $company?->address_en
+        ?? $company?->office_address
+        ?? $company?->address
         ?? null;
 
-    $departmentNameEn = $employee?->department?->name_en ?? null;
-    $departmentNameJa = $employee?->department?->name_ja ?? null;
-
-    $positionTitleEn = $employee?->position?->title_en
-        ?? $employee?->position?->name_en
-        ?? $employeeAttributes['title_en']
+    $officePhone = $employee->office_phone
+        ?? $company?->phone
+        ?? $company?->office_phone
         ?? null;
 
-    $positionTitleJa = $employee?->position?->title_ja
-        ?? $employee?->position?->name_ja
-        ?? $employeeAttributes['title_ja']
+    $mobilePhone = $employee->mobile_phone
         ?? null;
 
-    $groupName = $employeeAttributes['group_name'] ?? $departmentNameEn;
+    $whatsappPhone = $employee->whatsapp_phone
+        ?? $employee->mobile_phone
+        ?? null;
 
-    $publicSlug = $employeeAttributes['public_slug'] ?? null;
+    $email = $employee->email ?? null;
 
-    $resolvedPublicUrl = $publicUrl
-        ?? ($publicSlug ? url('/c/' . $publicSlug) : null);
+    $website = $employee->website
+        ?? $company?->website
+        ?? null;
 
-    $actionLinks = \App\Support\PublicCardActionLinks::make($employee, $companySetting ?? null);
+    $normalizePhoneForTel = function ($phone) {
+        if (blank($phone)) {
+            return null;
+        }
 
-    $whatsappUrl = $actionLinks['whatsapp']['url'] ?? null;
-    $callUrl = $actionLinks['call']['url'] ?? null;
-    $emailUrl = $actionLinks['email']['url'] ?? null;
-    $websiteUrl = $actionLinks['website']['url'] ?? null;
-    $mapsUrl = $actionLinks['maps']['url'] ?? null;
+        return preg_replace('/[^0-9+]/', '', $phone);
+    };
 
-    $vcardUrl = $publicSlug
-    ? route('public-card.vcard', ['publicSlug' => $publicSlug])
-    : null;
+    $normalizePhoneForWhatsApp = function ($phone) {
+        if (blank($phone)) {
+            return null;
+        }
 
-    $logoUrl = null;
+        $number = preg_replace('/[^0-9]/', '', $phone);
 
-    if (! empty($companyLogo)) {
-        $logoUrl = str_starts_with($companyLogo, 'http://') || str_starts_with($companyLogo, 'https://')
-            ? $companyLogo
-            : asset('storage/' . ltrim($companyLogo, '/'));
-    }
+        if (str_starts_with($number, '0')) {
+            $number = '62' . substr($number, 1);
+        }
+
+        return $number;
+    };
+
+    $normalizeWebsiteUrl = function ($url) {
+        if (blank($url)) {
+            return null;
+        }
+
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+            return $url;
+        }
+
+        return 'https://' . $url;
+    };
+
+    $mapUrl = $employee->google_maps_url
+        ?? $employee->google_map_url
+        ?? $employee->map_url
+        ?? $company?->google_maps_url
+        ?? $company?->google_map_url
+        ?? $company?->google_maps_link
+        ?? $company?->map_url
+        ?? null;
+
+    $whatsappHref = $linkFor('whatsapp')
+        ?? ($whatsappPhone ? 'https://wa.me/' . $normalizePhoneForWhatsApp($whatsappPhone) : null);
+
+    $emailHref = $linkFor('email')
+        ?? ($email ? 'mailto:' . $email : null);
+
+    $callNumber = $mobilePhone ?? $officePhone;
+
+    $callHref = $linkFor('call')
+        ?? ($callNumber ? 'tel:' . $normalizePhoneForTel($callNumber) : null);
+
+    $websiteHref = $linkFor('website')
+        ?? $normalizeWebsiteUrl($website);
+
+    $mapHref = $linkFor('map')
+        ?? $linkFor('maps')
+        ?? ($mapUrl ? $normalizeWebsiteUrl($mapUrl) : null)
+        ?? ($officeAddress ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($officeAddress) : null);
+
+    $photoPath = data_get($employee, 'profile_photo')
+        ?? data_get($employee, 'photo_path')
+        ?? data_get($employee, 'photo')
+        ?? data_get($employee, 'profile_photo_path');
+
+    $photoUrl = $toPublicUrl($photoPath);
+    $logoUrl = $toPublicUrl($company?->logo_path ?? $company?->logo ?? null);
+
+    $slug = $employee->public_slug ?? $employee->slug ?? null;
+
+    $vcardUrl = $linkFor('vcard')
+        ?? $linkFor('save_contact')
+        ?? $linkFor('saveContact')
+        ?? ($slug ? url('/c/' . $slug . '/vcard') : null);
+
+    $qrDownloadUrl = $linkFor('qr_code')
+        ?? $linkFor('qrCode')
+        ?? ($slug ? url('/c/' . $slug . '/qr-code') : null);
+
+    $qrMarkup = $qrCodeSvg ?? $qrCode ?? null;
+
+    $initials = collect(explode(' ', trim($nameEn)))
+        ->filter()
+        ->take(2)
+        ->map(fn ($part) => mb_substr($part, 0, 1))
+        ->implode('');
+
+    $buttonActions = [
+        [
+            'key' => 'whatsapp',
+            'label' => 'WhatsApp',
+            'hint' => 'Chat',
+            'href' => $whatsappHref,
+        ],
+        [
+            'key' => 'email',
+            'label' => 'Email',
+            'hint' => 'Send mail',
+            'href' => $emailHref,
+        ],
+        [
+            'key' => 'call',
+            'label' => 'Call',
+            'hint' => 'Phone',
+            'href' => $callHref,
+        ],
+        [
+            'key' => 'website',
+            'label' => 'Website',
+            'hint' => 'Visit',
+            'href' => $websiteHref,
+        ],
+        [
+            'key' => 'map',
+            'label' => 'Map',
+            'hint' => 'Location',
+            'href' => $mapHref,
+        ],
+        [
+            'key' => 'vcard',
+            'label' => 'Save Contact',
+            'hint' => 'vCard',
+            'href' => $vcardUrl,
+        ],
+    ];
+
+    $contactRows = [
+        [
+            'label' => 'Company',
+            'value' => $companyNameEn,
+        ],
+        [
+            'label' => 'Office',
+            'value' => $officeName,
+        ],
+        [
+            'label' => 'Address',
+            'value' => $officeAddress,
+        ],
+        [
+            'label' => 'Office Phone',
+            'value' => $officePhone,
+        ],
+        [
+            'label' => 'Mobile',
+            'value' => $mobilePhone,
+        ],
+        [
+            'label' => 'WhatsApp',
+            'value' => $whatsappPhone,
+        ],
+        [
+            'label' => 'Email',
+            'value' => $email,
+        ],
+        [
+            'label' => 'Website',
+            'value' => $website,
+        ],
+    ];
 @endphp
 
 <!DOCTYPE html>
@@ -95,17 +270,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $fullNameEn }} - Digital Business Card</title>
+    <title>{{ $nameEn }} - Digital Business Card</title>
 
     <style>
         :root {
-            --primary: #0f172a;
-            --secondary: #475569;
-            --muted: #64748b;
-            --border: #e2e8f0;
-            --background: #f8fafc;
-            --card: #ffffff;
-            --accent: #1d4ed8;
+            --navy: #0f2747;
+            --navy-soft: #173b68;
+            --red: #c91f2f;
+            --gold: #b88a3b;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --line: #e5e7eb;
+            --bg: #f3f6fb;
+            --white: #ffffff;
         }
 
         * {
@@ -115,477 +292,570 @@
         body {
             margin: 0;
             min-height: 100vh;
-            font-family: Arial, "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
-            background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 45%, #ffffff 100%);
-            color: var(--primary);
+            font-family: Arial, "Helvetica Neue", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(15, 39, 71, 0.12), transparent 32rem),
+                linear-gradient(180deg, #f7f9fc 0%, var(--bg) 100%);
+            color: var(--text);
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
         }
 
         .page {
             width: 100%;
             min-height: 100vh;
-            padding: 24px 14px;
+            padding: 20px 14px 28px;
             display: flex;
             justify-content: center;
             align-items: flex-start;
         }
 
-        .card {
+        .card-shell {
             width: 100%;
             max-width: 460px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 24px;
-            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+        }
+
+        .main-card {
             overflow: hidden;
+            background: var(--white);
+            border: 1px solid rgba(15, 39, 71, 0.08);
+            border-radius: 28px;
+            box-shadow: 0 18px 45px rgba(15, 39, 71, 0.14);
         }
 
-        .card-header {
-            padding: 28px 24px 22px;
-            background: #ffffff;
-            border-bottom: 1px solid var(--border);
-            text-align: center;
+        .hero {
+            position: relative;
+            padding: 24px 22px 22px;
+            color: #ffffff;
+            background:
+                linear-gradient(135deg, rgba(15, 39, 71, 0.98), rgba(23, 59, 104, 0.96)),
+                radial-gradient(circle at top right, rgba(201, 31, 47, 0.28), transparent 16rem);
         }
 
-        .logo-wrap {
-            margin-bottom: 18px;
+        .hero::after {
+            content: "";
+            position: absolute;
+            right: -54px;
+            bottom: -72px;
+            width: 190px;
+            height: 190px;
+            border: 22px solid rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
         }
 
-        .logo {
-            max-width: 150px;
-            max-height: 70px;
+        .company-line {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 26px;
+        }
+
+        .company-identity {
+            min-width: 0;
+        }
+
+        .company-name {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            line-height: 1.35;
+        }
+
+        .company-name-ja {
+            margin-top: 3px;
+            font-size: 12px;
+            opacity: 0.82;
+            line-height: 1.4;
+        }
+
+        .logo-box {
+            flex: 0 0 auto;
+            width: 66px;
+            height: 44px;
+            padding: 7px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-box img {
+            max-width: 100%;
+            max-height: 100%;
             object-fit: contain;
         }
 
-        .company-fallback {
-            display: inline-flex;
-            min-width: 88px;
-            min-height: 52px;
+        .logo-placeholder {
+            color: var(--navy);
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+        }
+
+        .profile-area {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .avatar {
+            flex: 0 0 auto;
+            width: 92px;
+            height: 92px;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 4px solid rgba(255, 255, 255, 0.88);
+            background: rgba(255, 255, 255, 0.16);
+            display: flex;
             align-items: center;
             justify-content: center;
-            padding: 10px 14px;
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            font-size: 18px;
-            font-weight: 700;
-            color: var(--accent);
-            background: #f8fafc;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            color: #ffffff;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .person {
+            min-width: 0;
         }
 
         .name-en {
             margin: 0;
-            font-size: 28px;
-            line-height: 1.15;
+            font-size: 29px;
+            line-height: 1.08;
             font-weight: 800;
-            letter-spacing: -0.02em;
-            color: var(--primary);
-        }
-
-        .position-en {
-            margin-top: 8px;
-            font-size: 15px;
-            font-weight: 600;
-            color: var(--accent);
-        }
-
-        .group {
-            margin-top: 4px;
-            font-size: 13px;
-            color: var(--secondary);
-        }
-
-        .jp-block {
-            margin-top: 18px;
-            padding-top: 18px;
-            border-top: 1px dashed var(--border);
+            letter-spacing: -0.03em;
         }
 
         .name-ja {
-            font-size: 22px;
+            margin-top: 7px;
+            font-size: 17px;
+            line-height: 1.35;
+            font-weight: 600;
+            opacity: 0.92;
+        }
+
+        .position-en {
+            margin-top: 11px;
+            font-size: 14px;
+            line-height: 1.45;
             font-weight: 700;
-            color: var(--primary);
+            color: rgba(255, 255, 255, 0.92);
         }
 
         .position-ja {
-            margin-top: 5px;
-            font-size: 14px;
-            color: var(--secondary);
-        }
-
-        .department-ja {
             margin-top: 3px;
             font-size: 13px;
-            color: var(--muted);
+            line-height: 1.45;
+            color: rgba(255, 255, 255, 0.82);
         }
 
-        .card-body {
-            padding: 22px 24px 26px;
+        .meta-pills {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 18px;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            min-height: 28px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            font-size: 12px;
+            line-height: 1.2;
+            color: rgba(255, 255, 255, 0.92);
+        }
+
+        .content {
+            padding: 20px;
         }
 
         .action-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
-            margin-bottom: 22px;
+            margin-bottom: 20px;
         }
 
         .action-button {
-            display: block;
-            padding: 12px 10px;
-            border-radius: 14px;
-            text-align: center;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 700;
-            border: 1px solid var(--border);
-            color: var(--primary);
-            background: #f8fafc;
+            min-height: 58px;
+            padding: 12px 12px;
+            border-radius: 17px;
+            border: 1px solid rgba(15, 39, 71, 0.10);
+            background: #ffffff;
+            box-shadow: 0 8px 20px rgba(15, 39, 71, 0.06);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+        }
+
+        .action-button:hover {
+            transform: translateY(-1px);
+            border-color: rgba(15, 39, 71, 0.22);
+            box-shadow: 0 12px 26px rgba(15, 39, 71, 0.10);
         }
 
         .action-button.primary {
+            background: var(--navy);
             color: #ffffff;
-            background: var(--accent);
-            border-color: var(--accent);
+            border-color: var(--navy);
         }
 
-        .action-hint {
-            display: block;
-            margin-top: 4px;
-            font-size: 11px;
-            font-weight: 400;
-            color: inherit;
-            opacity: 0.8;
+        .action-button .label {
+            font-size: 14px;
+            font-weight: 800;
+            line-height: 1.25;
+        }
+
+        .action-button .hint {
+            margin-top: 3px;
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.25;
+        }
+
+        .action-button.primary .hint {
+            color: rgba(255, 255, 255, 0.76);
+        }
+
+        .section {
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            background: #ffffff;
+        }
+
+        .section + .section {
+            margin-top: 14px;
         }
 
         .section-title {
             margin: 0 0 12px;
             font-size: 13px;
             font-weight: 800;
-            color: var(--primary);
+            letter-spacing: 0.07em;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
+            color: var(--navy);
         }
 
-        .info-list {
+        .contact-list {
             display: grid;
-            gap: 12px;
+            gap: 11px;
         }
 
-        .info-item {
-            padding-bottom: 12px;
-            border-bottom: 1px solid #f1f5f9;
+        .contact-row {
+            display: grid;
+            grid-template-columns: 104px minmax(0, 1fr);
+            gap: 10px;
+            align-items: start;
+            padding-bottom: 11px;
+            border-bottom: 1px dashed var(--line);
         }
 
-        .info-item:last-child {
-            border-bottom: 0;
+        .contact-row:last-child {
             padding-bottom: 0;
+            border-bottom: 0;
         }
 
-        .label {
-            margin-bottom: 3px;
-            font-size: 11px;
-            font-weight: 800;
+        .contact-label {
+            font-size: 12px;
+            line-height: 1.45;
             color: var(--muted);
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
         }
 
-        .value {
-            font-size: 14px;
-            line-height: 1.5;
-            color: var(--primary);
-            word-break: break-word;
-        }
-
-        .value a {
-            color: var(--accent);
-            text-decoration: none;
-            font-weight: 600;
-        }
-
-        .qr-section {
-            margin-top: 24px;
-            padding-top: 22px;
-            border-top: 1px solid var(--border);
-            text-align: center;
-        }
-
-        .qr-title {
-            margin-bottom: 8px;
+        .contact-value {
+            overflow-wrap: anywhere;
             font-size: 13px;
-            font-weight: 800;
-            color: var(--primary);
+            line-height: 1.45;
+            font-weight: 650;
+            color: var(--text);
+        }
+
+        .qr-layout {
+            display: grid;
+            grid-template-columns: 126px minmax(0, 1fr);
+            gap: 14px;
+            align-items: center;
         }
 
         .qr-box {
-            display: inline-block;
-            padding: 12px;
+            width: 126px;
+            height: 126px;
+            padding: 10px;
+            border-radius: 18px;
             background: #ffffff;
-            border: 1px solid var(--border);
-            border-radius: 16px;
+            border: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .qr-box svg {
+            width: 104px;
+            height: 104px;
             display: block;
-            width: 180px;
-            height: 180px;
         }
 
-        .qr-url {
-            margin-top: 8px;
-            font-size: 11px;
-            line-height: 1.4;
-            color: var(--muted);
-            word-break: break-all;
+        .qr-info {
+            min-width: 0;
         }
 
-        .footer {
-            padding: 16px 24px 22px;
-            text-align: center;
+        .qr-title {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.35;
+            font-weight: 800;
+            color: var(--navy);
+        }
+
+        .qr-text {
+            margin: 6px 0 0;
             font-size: 12px;
             line-height: 1.5;
             color: var(--muted);
-            background: #f8fafc;
-            border-top: 1px solid var(--border);
         }
 
-        .footer-company {
-            font-weight: 700;
-            color: var(--primary);
+        .qr-download {
+            display: inline-flex;
+            margin-top: 10px;
+            min-height: 34px;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: #f6f8fb;
+            border: 1px solid var(--line);
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--navy);
         }
 
-        @media (max-width: 380px) {
+        .footer-note {
+            margin: 14px 8px 0;
+            text-align: center;
+            font-size: 11px;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+
+        .accent-line {
+            height: 4px;
+            background: linear-gradient(90deg, var(--red), var(--gold), var(--navy));
+        }
+
+        @media (max-width: 390px) {
             .page {
-                padding: 14px 10px;
+                padding-left: 10px;
+                padding-right: 10px;
             }
 
-            .card-header,
-            .card-body,
-            .footer {
-                padding-left: 18px;
-                padding-right: 18px;
+            .hero {
+                padding: 22px 18px 20px;
+            }
+
+            .profile-area {
+                align-items: flex-start;
+            }
+
+            .avatar {
+                width: 78px;
+                height: 78px;
+                font-size: 22px;
             }
 
             .name-en {
                 font-size: 24px;
             }
 
-            .action-grid {
+            .name-ja {
+                font-size: 15px;
+            }
+
+            .content {
+                padding: 16px;
+            }
+
+            .contact-row {
+                grid-template-columns: 92px minmax(0, 1fr);
+            }
+
+            .qr-layout {
                 grid-template-columns: 1fr;
+            }
+
+            .qr-box {
+                margin: 0 auto;
+            }
+
+            .qr-info {
+                text-align: center;
+            }
+        }
+
+        @media (min-width: 760px) {
+            .page {
+                align-items: center;
+                padding-top: 36px;
+                padding-bottom: 36px;
+            }
+
+            .card-shell {
+                max-width: 520px;
             }
         }
     </style>
 </head>
-
 <body>
     <main class="page">
-        <article class="card">
-            <header class="card-header">
-                <div class="logo-wrap">
-                    @if ($logoUrl)
-                        <img src="{{ $logoUrl }}" alt="{{ $companyNameEn }} Logo" class="logo">
-                    @else
-                        <div class="company-fallback">JTB</div>
-                    @endif
-                </div>
+        <div class="card-shell">
+            <article class="main-card">
+                <div class="accent-line"></div>
 
-                <h1 class="name-en">{{ $fullNameEn }}</h1>
+                <header class="hero">
+                    <div class="company-line">
+                        <div class="company-identity">
+                            <div class="company-name">{{ $companyNameEn }}</div>
 
-                @if ($positionTitleEn)
-                    <div class="position-en">{{ $positionTitleEn }}</div>
-                @endif
+                            @if($companyNameJa)
+                                <div class="company-name-ja">{{ $companyNameJa }}</div>
+                            @endif
+                        </div>
 
-                @if ($groupName)
-                    <div class="group">{{ $groupName }}</div>
-                @endif
-
-                @if ($fullNameJa || $positionTitleJa || $departmentNameJa)
-                    <div class="jp-block">
-                        @if ($fullNameJa)
-                            <div class="name-ja">{{ $fullNameJa }}</div>
-                        @endif
-
-                        @if ($positionTitleJa)
-                            <div class="position-ja">{{ $positionTitleJa }}</div>
-                        @endif
-
-                        @if ($departmentNameJa)
-                            <div class="department-ja">{{ $departmentNameJa }}</div>
-                        @endif
+                        <div class="logo-box" aria-label="Company logo">
+                            @if($logoUrl)
+                                <img src="{{ $logoUrl }}" alt="{{ $companyNameEn }} logo">
+                            @else
+                                <span class="logo-placeholder">JTB</span>
+                            @endif
+                        </div>
                     </div>
-                @endif
-            </header>
 
-            <section class="card-body">
-                @if (! empty($actionLinks))
-                    <div class="action-grid">
-                        @foreach ($actionLinks as $key => $action)
-                            <a
-                                href="{{ $action['url'] }}"
-                                @if ($action['external'] ?? false)
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                @endif
-                                class="action-button {{ $key === 'whatsapp' ? 'primary' : '' }}"
-                                aria-label="{{ $action['label'] }}"
-                            >
-                                {{ $action['label'] }}
+                    <div class="profile-area">
+                        <div class="avatar" aria-label="Profile photo">
+                            @if($photoUrl)
+                                <img src="{{ $photoUrl }}" alt="{{ $nameEn }}">
+                            @else
+                                <span>{{ $initials ?: 'JTB' }}</span>
+                            @endif
+                        </div>
 
-                                @if (! empty($action['hint']))
-                                    <span class="action-hint">{{ $action['hint'] }}</span>
-                                @endif
-                            </a>
+                        <div class="person">
+                            <h1 class="name-en">{{ $nameEn }}</h1>
+
+                            @if($nameJa)
+                                <div class="name-ja">{{ $nameJa }}</div>
+                            @endif
+
+                            @if($positionEn)
+                                <div class="position-en">{{ $positionEn }}</div>
+                            @endif
+
+                            @if($positionJa)
+                                <div class="position-ja">{{ $positionJa }}</div>
+                            @endif
+                        </div>
+                    </div>
+
+                    @if($departmentName || $groupName)
+                        <div class="meta-pills">
+                            @if($departmentName)
+                                <span class="pill">{{ $departmentName }}</span>
+                            @endif
+
+                            @if($groupName)
+                                <span class="pill">{{ $groupName }}</span>
+                            @endif
+                        </div>
+                    @endif
+                </header>
+
+                <section class="content">
+                    <div class="action-grid" aria-label="Contact actions">
+                        @foreach($buttonActions as $action)
+                            @if($action['href'])
+                                <a
+                                    class="action-button {{ $action['key'] === 'whatsapp' ? 'primary' : '' }}"
+                                    href="{{ $action['href'] }}"
+                                    target="{{ in_array($action['key'], ['website', 'map']) ? '_blank' : '_self' }}"
+                                    rel="{{ in_array($action['key'], ['website', 'map']) ? 'noopener noreferrer' : '' }}"
+                                    aria-label="{{ $action['label'] }}"
+                                >
+                                    <span class="label">{{ $action['label'] }}</span>
+                                    <span class="hint">{{ $action['hint'] }}</span>
+                                </a>
+                            @endif
                         @endforeach
                     </div>
-                @endif
-                @if ($vcardUrl)
-                    <div class="action-grid">
-                        <a
-                            href="{{ $vcardUrl }}"
-                            class="action-button primary"
-                            aria-label="Save Contact"
-                        >
-                            Save Contact
-                            <span class="action-hint">vCard</span>
-                        </a>
-                    </div>
-                @endif
 
+                    <section class="section" aria-label="Contact details">
+                        <h2 class="section-title">Contact Details</h2>
 
-                <h2 class="section-title">Contact Information</h2>
-
-                <div class="info-list">
-                    @if ($companyNameEn || $companyNameJa)
-                        <div class="info-item">
-                            <div class="label">Company</div>
-                            <div class="value">
-                                {{ $companyNameEn }}
-
-                                @if ($companyNameJa)
-                                    <br>{{ $companyNameJa }}
+                        <div class="contact-list">
+                            @foreach($contactRows as $row)
+                                @if(filled($row['value']))
+                                    <div class="contact-row">
+                                        <div class="contact-label">{{ $row['label'] }}</div>
+                                        <div class="contact-value">{{ $row['value'] }}</div>
+                                    </div>
                                 @endif
-                            </div>
+                            @endforeach
                         </div>
-                    @endif
+                    </section>
 
-                    @if ($departmentNameEn)
-                        <div class="info-item">
-                            <div class="label">Department / Division</div>
-                            <div class="value">{{ $departmentNameEn }}</div>
-                        </div>
-                    @endif
+                    @if($qrMarkup)
+                        <section class="section" aria-label="QR Code">
+                            <h2 class="section-title">QR Code</h2>
 
-                    @if ($officeAddress || $companyAddressJa)
-                        <div class="info-item">
-                            <div class="label">Address</div>
-                            <div class="value">
-                                @if ($officeAddress)
-                                    @if ($mapsUrl)
-                                        <a href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer">
-                                            {{ $officeAddress }}
+                            <div class="qr-layout">
+                                <div class="qr-box">
+                                    {!! $qrMarkup !!}
+                                </div>
+
+                                <div class="qr-info">
+                                    <p class="qr-title">Scan to open this digital card</p>
+                                    <p class="qr-text">
+                                        QR Code berisi URL public card, bukan data pribadi pegawai langsung.
+                                    </p>
+
+                                    @if($qrDownloadUrl)
+                                        <a class="qr-download" href="{{ $qrDownloadUrl }}">
+                                            Download QR Code
                                         </a>
-                                    @else
-                                        {{ $officeAddress }}
                                     @endif
-                                @endif
-
-                                @if ($companyAddressJa)
-                                    <br>{{ $companyAddressJa }}
-                                @endif
+                                </div>
                             </div>
-                        </div>
+                        </section>
                     @endif
+                </section>
+            </article>
 
-                    @if ($officePhone)
-                        <div class="info-item">
-                            <div class="label">Office Phone</div>
-                            <div class="value">
-                                <a href="tel:{{ preg_replace('/[^0-9+]+/', '', $officePhone) }}">
-                                    {{ $officePhone }}
-                                </a>
-                            </div>
-                        </div>
-                    @endif
-
-                    @if ($mobilePhone)
-                        <div class="info-item">
-                            <div class="label">Mobile Phone</div>
-                            <div class="value">
-                                <a href="tel:{{ preg_replace('/[^0-9+]+/', '', $mobilePhone) }}">
-                                    {{ $mobilePhone }}
-                                </a>
-                            </div>
-                        </div>
-                    @endif
-
-                    @if ($mobilePhone)
-                        <div class="info-item">
-                            <div class="label">WhatsApp</div>
-                            <div class="value">
-                                @if ($whatsappUrl)
-                                    <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer">
-                                        {{ $mobilePhone }}
-                                    </a>
-                                @else
-                                    {{ $mobilePhone }}
-                                @endif
-                            </div>
-                        </div>
-                    @endif
-
-                    @if ($email)
-                        <div class="info-item">
-                            <div class="label">Email</div>
-                            <div class="value">
-                                @if ($emailUrl)
-                                    <a href="{{ $emailUrl }}">{{ $email }}</a>
-                                @else
-                                    {{ $email }}
-                                @endif
-                            </div>
-                        </div>
-                    @endif
-
-                    @if ($employeeWebsite)
-                        <div class="info-item">
-                            <div class="label">Website</div>
-                            <div class="value">
-                                @if ($websiteUrl)
-                                    <a href="{{ $websiteUrl }}" target="_blank" rel="noopener noreferrer">
-                                        {{ $employeeWebsite }}
-                                    </a>
-                                @else
-                                    {{ $employeeWebsite }}
-                                @endif
-                            </div>
-                        </div>
-                    @endif
-                </div>
-
-                @if (! empty($qrCodeSvg))
-                    <div class="qr-section">
-                        <div class="qr-title">QR Code</div>
-
-                        <div class="qr-box">
-                            {!! $qrCodeSvg !!}
-                        </div>
-
-                        @if (! empty($resolvedPublicUrl))
-                            <div class="qr-url">
-                                {{ $resolvedPublicUrl }}
-                            </div>
-                        @endif
-                    </div>
-                @endif
-            </section>
-
-            <footer class="footer">
-                <div class="footer-company">{{ $companyNameEn }}</div>
-
-                @if ($companyWebsite)
-                    <div>{{ $companyWebsite }}</div>
-                @endif
-            </footer>
-        </article>
+            <p class="footer-note">
+                Digital Business Card — {{ $companyNameEn }}
+            </p>
+        </div>
     </main>
 </body>
 </html>

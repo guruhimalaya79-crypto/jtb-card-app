@@ -1,11 +1,29 @@
 @php
-    $companyAttributes = $companySetting?->getAttributes() ?? [];
+    use Illuminate\Support\Facades\Storage;
 
-    $companyNameEn = $companyAttributes['company_name_en'] ?? null;
-    $companyNameJa = $companyAttributes['company_name_ja'] ?? null;
+    $company = $companySetting ?? $company ?? null;
 
-    $logoPath = $companyAttributes['logo'] ?? null;
-    $logoUrl = $logoPath ? \Illuminate\Support\Facades\Storage::url($logoPath) : null;
+    $toPublicUrl = function ($path) {
+        if (blank($path)) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        return Storage::url($path);
+    };
+
+    $companyNameEn = $company?->company_name_en
+        ?? $company?->name_en
+        ?? 'PT JTB Indonesia';
+
+    $companyNameJa = $company?->company_name_ja
+        ?? $company?->name_ja
+        ?? null;
+
+    $logoUrl = $toPublicUrl($company?->logo_path ?? $company?->logo ?? null);
 @endphp
 
 <!DOCTYPE html>
@@ -13,82 +31,179 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inactive Digital Card</title>
+    <title>Digital Card Inactive</title>
 
     <style>
+        :root {
+            --navy: #0f2747;
+            --red: #c91f2f;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --line: #e5e7eb;
+            --bg: #f3f6fb;
+            --white: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f3f4f6;
-            color: #111827;
+            min-height: 100vh;
+            font-family: Arial, "Helvetica Neue", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(15, 39, 71, 0.12), transparent 32rem),
+                linear-gradient(180deg, #f7f9fc 0%, var(--bg) 100%);
+            color: var(--text);
         }
 
         .page {
             min-height: 100vh;
+            padding: 20px 14px;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 24px;
         }
 
         .card {
             width: 100%;
-            max-width: 420px;
-            background: #ffffff;
-            border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, .08);
-            padding: 28px;
+            max-width: 440px;
+            overflow: hidden;
+            background: var(--white);
+            border: 1px solid rgba(15, 39, 71, 0.08);
+            border-radius: 28px;
+            box-shadow: 0 18px 45px rgba(15, 39, 71, 0.14);
+        }
+
+        .accent-line {
+            height: 4px;
+            background: linear-gradient(90deg, var(--red), #b88a3b, var(--navy));
+        }
+
+        .content {
+            padding: 28px 24px;
             text-align: center;
         }
 
-        .logo {
-            max-width: 140px;
-            max-height: 80px;
+        .logo-box {
+            width: 82px;
+            height: 54px;
+            margin: 0 auto 18px;
+            padding: 8px;
+            border-radius: 16px;
+            background: #f6f8fb;
+            border: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-box img {
+            max-width: 100%;
+            max-height: 100%;
             object-fit: contain;
-            margin-bottom: 16px;
+        }
+
+        .logo-placeholder {
+            color: var(--navy);
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+        }
+
+        .company-name {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.4;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--navy);
+        }
+
+        .company-name-ja {
+            margin-top: 4px;
+            font-size: 13px;
+            line-height: 1.45;
+            color: var(--muted);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 22px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: #fff1f2;
+            color: #9f1239;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
         }
 
         h1 {
+            margin: 18px 0 0;
             font-size: 24px;
-            margin: 14px 0 10px;
+            line-height: 1.25;
+            color: var(--navy);
         }
 
         p {
-            color: #4b5563;
-            line-height: 1.6;
+            margin: 12px 0 0;
+            font-size: 14px;
+            line-height: 1.65;
+            color: var(--muted);
         }
 
-        .company {
-            font-size: 15px;
-            color: #4b5563;
-            line-height: 1.5;
+        .note {
+            margin-top: 20px;
+            padding: 14px;
+            border-radius: 18px;
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            font-size: 13px;
+            line-height: 1.55;
+            color: var(--muted);
         }
     </style>
 </head>
 <body>
     <main class="page">
-        <section class="card">
-            @if ($logoUrl)
-                <img src="{{ $logoUrl }}" alt="Company Logo" class="logo">
-            @endif
+        <article class="card">
+            <div class="accent-line"></div>
 
-            <div class="company">
-                @if ($companyNameEn)
-                    <div>{{ $companyNameEn }}</div>
+            <section class="content">
+                <div class="logo-box" aria-label="Company logo">
+                    @if($logoUrl)
+                        <img src="{{ $logoUrl }}" alt="{{ $companyNameEn }} logo">
+                    @else
+                        <span class="logo-placeholder">JTB</span>
+                    @endif
+                </div>
+
+                <p class="company-name">{{ $companyNameEn }}</p>
+
+                @if($companyNameJa)
+                    <div class="company-name-ja">{{ $companyNameJa }}</div>
                 @endif
 
-                @if ($companyNameJa)
-                    <div>{{ $companyNameJa }}</div>
-                @endif
-            </div>
+                <div class="status-badge">Inactive Card</div>
 
-            <h1>Digital Card Tidak Aktif</h1>
+                <h1>This digital card is currently inactive</h1>
 
-            <p>
-                Kartu digital ini sedang tidak aktif.
-                Silakan hubungi administrator PT JTB Bali jika informasi ini diperlukan.
-            </p>
-        </section>
+                <p>
+                    This employee digital business card is no longer available or has been temporarily disabled.
+                </p>
+
+                <div class="note">
+                    このデジタル名刺は現在ご利用いただけません。<br>
+                    For assistance, please contact the company directly.
+                </div>
+            </section>
+        </article>
     </main>
 </body>
 </html>
