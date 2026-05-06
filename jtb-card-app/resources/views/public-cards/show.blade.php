@@ -33,15 +33,19 @@
 
     $email = $employeeAttributes['email'] ?? null;
 
-    $officePhone = $employeeAttributes['office_phone']
+    $officePhone = $employeeAttributes['phone']
+        ?? $employeeAttributes['office_phone']
         ?? $companyPhone
         ?? null;
 
     $mobilePhone = $employeeAttributes['mobile_phone'] ?? null;
-    $whatsappPhone = $employeeAttributes['whatsapp_phone'] ?? $mobilePhone;
-    $employeeWebsite = $employeeAttributes['website'] ?? $companyWebsite;
 
-    $officeAddress = $employeeAttributes['office_address']
+    $employeeWebsite = $employeeAttributes['website']
+        ?? $companyWebsite
+        ?? null;
+
+    $officeAddress = $employeeAttributes['address']
+        ?? $employeeAttributes['office_address']
         ?? $companyAddressEn
         ?? null;
 
@@ -49,10 +53,12 @@
     $departmentNameJa = $employee?->department?->name_ja ?? null;
 
     $positionTitleEn = $employee?->position?->title_en
+        ?? $employee?->position?->name_en
         ?? $employeeAttributes['title_en']
         ?? null;
 
     $positionTitleJa = $employee?->position?->title_ja
+        ?? $employee?->position?->name_ja
         ?? $employeeAttributes['title_ja']
         ?? null;
 
@@ -63,27 +69,13 @@
     $resolvedPublicUrl = $publicUrl
         ?? ($publicSlug ? url('/c/' . $publicSlug) : null);
 
-    $cleanWhatsappPhone = $whatsappPhone
-        ? preg_replace('/[^0-9]/', '', $whatsappPhone)
-        : null;
+    $actionLinks = \App\Support\PublicCardActionLinks::make($employee, $companySetting ?? null);
 
-    $whatsappUrl = $cleanWhatsappPhone
-        ? 'https://wa.me/' . $cleanWhatsappPhone
-        : null;
-
-    $callUrl = $mobilePhone
-        ? 'tel:' . preg_replace('/\s+/', '', $mobilePhone)
-        : ($officePhone ? 'tel:' . preg_replace('/\s+/', '', $officePhone) : null);
-
-    $emailUrl = $email ? 'mailto:' . $email : null;
-
-    $websiteUrl = null;
-
-    if (! empty($employeeWebsite)) {
-        $websiteUrl = str_starts_with($employeeWebsite, 'http://') || str_starts_with($employeeWebsite, 'https://')
-            ? $employeeWebsite
-            : 'https://' . $employeeWebsite;
-    }
+    $whatsappUrl = $actionLinks['whatsapp']['url'] ?? null;
+    $callUrl = $actionLinks['call']['url'] ?? null;
+    $emailUrl = $actionLinks['email']['url'] ?? null;
+    $websiteUrl = $actionLinks['website']['url'] ?? null;
+    $mapsUrl = $actionLinks['maps']['url'] ?? null;
 
     $logoUrl = null;
 
@@ -251,6 +243,15 @@
             border-color: var(--accent);
         }
 
+        .action-hint {
+            display: block;
+            margin-top: 4px;
+            font-size: 11px;
+            font-weight: 400;
+            color: inherit;
+            opacity: 0.8;
+        }
+
         .section-title {
             margin: 0 0 12px;
             font-size: 13px;
@@ -411,31 +412,27 @@
             </header>
 
             <section class="card-body">
-                <div class="action-grid">
-                    @if ($whatsappUrl)
-                        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" class="action-button primary">
-                            WhatsApp
-                        </a>
-                    @endif
+                @if (! empty($actionLinks))
+                    <div class="action-grid">
+                        @foreach ($actionLinks as $key => $action)
+                            <a
+                                href="{{ $action['url'] }}"
+                                @if ($action['external'] ?? false)
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                @endif
+                                class="action-button {{ $key === 'whatsapp' ? 'primary' : '' }}"
+                                aria-label="{{ $action['label'] }}"
+                            >
+                                {{ $action['label'] }}
 
-                    @if ($emailUrl)
-                        <a href="{{ $emailUrl }}" class="action-button">
-                            Email
-                        </a>
-                    @endif
-
-                    @if ($callUrl)
-                        <a href="{{ $callUrl }}" class="action-button">
-                            Call
-                        </a>
-                    @endif
-
-                    @if ($websiteUrl)
-                        <a href="{{ $websiteUrl }}" target="_blank" rel="noopener noreferrer" class="action-button">
-                            Website
-                        </a>
-                    @endif
-                </div>
+                                @if (! empty($action['hint']))
+                                    <span class="action-hint">{{ $action['hint'] }}</span>
+                                @endif
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
 
                 <h2 class="section-title">Contact Information</h2>
 
@@ -465,7 +462,13 @@
                             <div class="label">Address</div>
                             <div class="value">
                                 @if ($officeAddress)
-                                    {{ $officeAddress }}
+                                    @if ($mapsUrl)
+                                        <a href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer">
+                                            {{ $officeAddress }}
+                                        </a>
+                                    @else
+                                        {{ $officeAddress }}
+                                    @endif
                                 @endif
 
                                 @if ($companyAddressJa)
@@ -479,7 +482,7 @@
                         <div class="info-item">
                             <div class="label">Office Phone</div>
                             <div class="value">
-                                <a href="tel:{{ preg_replace('/\s+/', '', $officePhone) }}">
+                                <a href="tel:{{ preg_replace('/[^0-9+]+/', '', $officePhone) }}">
                                     {{ $officePhone }}
                                 </a>
                             </div>
@@ -490,23 +493,23 @@
                         <div class="info-item">
                             <div class="label">Mobile Phone</div>
                             <div class="value">
-                                <a href="tel:{{ preg_replace('/\s+/', '', $mobilePhone) }}">
+                                <a href="tel:{{ preg_replace('/[^0-9+]+/', '', $mobilePhone) }}">
                                     {{ $mobilePhone }}
                                 </a>
                             </div>
                         </div>
                     @endif
 
-                    @if ($whatsappPhone)
+                    @if ($mobilePhone)
                         <div class="info-item">
                             <div class="label">WhatsApp</div>
                             <div class="value">
                                 @if ($whatsappUrl)
                                     <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer">
-                                        {{ $whatsappPhone }}
+                                        {{ $mobilePhone }}
                                     </a>
                                 @else
-                                    {{ $whatsappPhone }}
+                                    {{ $mobilePhone }}
                                 @endif
                             </div>
                         </div>
@@ -516,7 +519,11 @@
                         <div class="info-item">
                             <div class="label">Email</div>
                             <div class="value">
-                                <a href="mailto:{{ $email }}">{{ $email }}</a>
+                                @if ($emailUrl)
+                                    <a href="{{ $emailUrl }}">{{ $email }}</a>
+                                @else
+                                    {{ $email }}
+                                @endif
                             </div>
                         </div>
                     @endif
