@@ -114,6 +114,50 @@ class EmployeeForm
 HTML);
                     })
                     ->columnSpanFull(),
+
+                Placeholder::make('qr_code_download')
+                    ->label('Download QR Code')
+                    ->content(function (?Employee $record): HtmlString {
+                        if (! $record) {
+                            return new HtmlString(
+                                '<span style="color:#6b7280;">Simpan data employee terlebih dahulu untuk download QR Code.</span>'
+                            );
+                        }
+
+                        if (blank($record->public_slug)) {
+                            return new HtmlString(
+                                '<span style="color:#6b7280;">Public slug belum tersedia.</span>'
+                            );
+                        }
+
+                        if (! $record->is_active) {
+                            return new HtmlString(
+                                '<span style="color:#6b7280;">Employee nonaktif. QR Code normal tidak dapat didownload.</span>'
+                            );
+                        }
+
+                        $downloadUrl = route('public-card.qr-code.download', [
+                            'publicSlug' => $record->public_slug,
+                        ]);
+
+                        return new HtmlString(<<<HTML
+<div style="display:flex; flex-direction:column; gap:10px;">
+    <a
+        href="{$downloadUrl}"
+        target="_blank"
+        rel="noopener noreferrer"
+        style="display:inline-flex; width:max-content; align-items:center; gap:8px; padding:10px 14px; background:#2563eb; color:#ffffff; text-decoration:none; border-radius:10px; font-size:14px; font-weight:600;"
+    >
+        Download QR Code SVG
+    </a>
+
+    <div style="font-size:12px; color:#6b7280;">
+        File download akan berisi QR Code untuk membuka public card employee ini.
+    </div>
+</div>
+HTML);
+                    })
+                    ->columnSpanFull(),
             ]);
     }
 }

@@ -17,7 +17,17 @@ class EmployeeQrCodeService
 
     public function svg(Employee $employee, int $size = 180): HtmlString
     {
-        return QrCode::format('svg')
+        return new HtmlString(
+            QrCode::format('svg')
+                ->size($size)
+                ->margin(2)
+                ->generate($this->publicUrl($employee))
+        );
+    }
+
+    public function downloadSvg(Employee $employee, int $size = 512): string
+    {
+        return (string) QrCode::format('svg')
             ->size($size)
             ->margin(2)
             ->generate($this->publicUrl($employee));
