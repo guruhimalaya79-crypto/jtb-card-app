@@ -4,23 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\CompanySetting;
 use App\Models\Employee;
-use Illuminate\Contracts\View\View;
+use App\Services\EmployeeQrCodeService;
 
 class PublicCardController extends Controller
 {
-    public function show(string $publicSlug): View
+    public function show(string $publicSlug, EmployeeQrCodeService $qrCodeService)
     {
         $employee = Employee::query()
             ->with(['department', 'position'])
             ->where('public_slug', $publicSlug)
             ->firstOrFail();
 
-        $companySetting = CompanySetting::query()
-            ->latest('id')
-            ->first();
+        $companySetting = CompanySetting::query()->first();
 
         if (! $employee->is_active) {
-            return view('public-cards.inactive', [
+            return response()->view('public-cards.inactive', [
                 'companySetting' => $companySetting,
             ]);
         }
@@ -28,6 +26,8 @@ class PublicCardController extends Controller
         return view('public-cards.show', [
             'employee' => $employee,
             'companySetting' => $companySetting,
+            'publicUrl' => $qrCodeService->publicUrl($employee),
+            'qrCodeSvg' => $qrCodeService->svg($employee, 180),
         ]);
     }
 }

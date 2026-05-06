@@ -9,5 +9,4 @@ Route::get('/', function () {
 });
 
 Route::get('/c/{publicSlug}', [PublicCardController::class, 'show'])
-    ->where('publicSlug', '[A-Za-z0-9\-]+')
-    ->name('public-cards.show');
+    ->name('public-card.show');
