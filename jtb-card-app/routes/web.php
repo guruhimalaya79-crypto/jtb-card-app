@@ -10,3 +10,6 @@ Route::get('/', function () {
 
 Route::get('/c/{publicSlug}', [PublicCardController::class, 'show'])
     ->name('public-card.show');
+
+Route::get('/c/{publicSlug}/vcard', \App\Http\Controllers\PublicEmployeeVcardController::class)
+    ->name('public-card.vcard');

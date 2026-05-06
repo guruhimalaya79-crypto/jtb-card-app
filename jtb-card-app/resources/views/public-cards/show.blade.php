@@ -77,6 +77,10 @@
     $websiteUrl = $actionLinks['website']['url'] ?? null;
     $mapsUrl = $actionLinks['maps']['url'] ?? null;
 
+    $vcardUrl = $publicSlug
+    ? route('public-card.vcard', ['publicSlug' => $publicSlug])
+    : null;
+
     $logoUrl = null;
 
     if (! empty($companyLogo)) {
@@ -433,6 +437,19 @@
                         @endforeach
                     </div>
                 @endif
+                @if ($vcardUrl)
+                    <div class="action-grid">
+                        <a
+                            href="{{ $vcardUrl }}"
+                            class="action-button primary"
+                            aria-label="Save Contact"
+                        >
+                            Save Contact
+                            <span class="action-hint">vCard</span>
+                        </a>
+                    </div>
+                @endif
+
 
                 <h2 class="section-title">Contact Information</h2>
 
