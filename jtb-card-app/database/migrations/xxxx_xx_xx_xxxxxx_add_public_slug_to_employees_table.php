@@ -10,59 +10,51 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('employees', function (Blueprint $table) {
-            $table->string('public_slug', 160)->nullable();
-        });
-
-        $employees = DB::table('employees')
-            ->select('id', 'employee_code', 'full_name_en')
-            ->whereNull('public_slug')
-            ->orderBy('id')
-            ->get();
-
-        foreach ($employees as $employee) {
-            $baseSource = $employee->employee_code
-                ?: $employee->full_name_en
-                ?: 'employee-' . $employee->id;
-
-            $baseSlug = Str::slug($baseSource);
-
-            if ($baseSlug === '') {
-                $baseSlug = 'employee-' . $employee->id;
-            }
-
-            $slug = $baseSlug;
-            $counter = 1;
-
-            while (
-                DB::table('employees')
-                    ->where('public_slug', $slug)
-                    ->where('id', '<>', $employee->id)
-                    ->exists()
-            ) {
-                $slug = $baseSlug . '-' . $counter;
-                $counter++;
-            }
-
-            DB::table('employees')
-                ->where('id', $employee->id)
-                ->update([
-                    'public_slug' => $slug,
-                ]);
+        if (! Schema::hasColumn('employees', 'public_slug')) {
+            Schema::table('employees', function (Blueprint $table): void {
+                $table->string('public_slug')->nullable()->after('id');
+            });
         }
 
-        DB::statement('ALTER TABLE employees ALTER COLUMN public_slug SET NOT NULL');
+        DB::table('employees')
+            ->where(function ($query): void {
+                $query
+                    ->whereNull('public_slug')
+                    ->orWhere('public_slug', '');
+            })
+            ->orderBy('id')
+            ->get(['id', 'employee_code', 'full_name_en'])
+            ->each(function ($employee): void {
+                $baseSource = $employee->employee_code
+                    ?: $employee->full_name_en
+                    ?: 'employee-' . $employee->id;
 
-        Schema::table('employees', function (Blueprint $table) {
-            $table->unique('public_slug', 'employees_public_slug_unique');
-        });
+                $baseSlug = Str::slug($baseSource) ?: 'employee-' . $employee->id;
+                $candidateSlug = $baseSlug;
+                $counter = 2;
+
+                while (
+                    DB::table('employees')
+                        ->where('public_slug', $candidateSlug)
+                        ->where('id', '!=', $employee->id)
+                        ->exists()
+                ) {
+                    $candidateSlug = $baseSlug . '-' . $counter;
+                    $counter++;
+                }
+
+                DB::table('employees')
+                    ->where('id', $employee->id)
+                    ->update([
+                        'public_slug' => $candidateSlug,
+                    ]);
+            });
     }
 
     public function down(): void
     {
-        Schema::table('employees', function (Blueprint $table) {
-            $table->dropUnique('employees_public_slug_unique');
-            $table->dropColumn('public_slug');
-        });
+        // Kolom public_slug dikelola oleh migration utama.
+        // Migration ini hanya menjadi compatibility/backfill migration
+        // agar aman saat berpindah dari PostgreSQL ke MySQL.
     }
 };
