@@ -19,8 +19,10 @@ class EmployeeForm
             ->components([
                 TextInput::make('employee_code')
                     ->label('Kode Employee')
-                    ->maxLength(255)
-                    ->unique(ignoreRecord: true),
+                    ->placeholder('Otomatis dibuat saat pegawai disimpan')
+                    ->helperText('Otomatis dibuat berdasarkan prefix di Company Setting. Contoh: JTB0001, FUJI0001.')
+                    ->disabled()
+                    ->dehydrated(false),
 
                 Select::make('branch_id')
                     ->label('Kantor Cabang')

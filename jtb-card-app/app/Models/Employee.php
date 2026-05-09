@@ -33,10 +33,69 @@ class Employee extends Model
     protected static function booted(): void
     {
         static::saving(function (Employee $employee): void {
+            if (blank($employee->employee_code)) {
+                $employee->employee_code = static::generateUniqueEmployeeCode();
+            }
+
             if (blank($employee->public_slug)) {
                 $employee->public_slug = static::generateUniquePublicSlug($employee);
             }
         });
+    }
+
+    public static function resolveEmployeeCodePrefix(): string
+    {
+        $prefix = CompanySetting::query()
+            ->orderBy('id')
+            ->value('employee_code_prefix');
+
+        $prefix = strtoupper(trim((string) $prefix));
+        $prefix = preg_replace('/[^A-Z0-9]/', '', $prefix) ?: 'JTB';
+
+        return $prefix;
+    }
+
+    public static function generateUniqueEmployeeCode(?string $prefix = null): string
+    {
+        $prefix = $prefix ?: static::resolveEmployeeCodePrefix();
+
+        $lastNumber = 0;
+
+        self::query()
+            ->where('employee_code', 'like', $prefix . '%')
+            ->pluck('employee_code')
+            ->each(function (?string $employeeCode) use (&$lastNumber, $prefix): void {
+                if (blank($employeeCode)) {
+                    return;
+                }
+
+                $numberPart = preg_replace(
+                    '/^' . preg_quote($prefix, '/') . '/',
+                    '',
+                    strtoupper($employeeCode)
+                );
+
+                if (is_numeric($numberPart)) {
+                    $lastNumber = max($lastNumber, (int) $numberPart);
+                }
+            });
+
+        do {
+            $lastNumber++;
+
+            $candidateCode = $prefix . str_pad(
+                (string) $lastNumber,
+                4,
+                '0',
+                STR_PAD_LEFT
+            );
+        } while (
+            self::query()
+                ->where('employee_code', $candidateCode)
+                ->exists()
+        );
+
+        return $candidateCode;
     }
 
     public static function generateUniquePublicSlug(Employee $employee): string
