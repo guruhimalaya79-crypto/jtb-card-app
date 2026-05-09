@@ -3,16 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use App\Models\EmployeeAnalyticsEvent;
+use App\Services\EmployeeAnalyticsTracker;
 use App\Services\EmployeeQrCodeService;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class PublicEmployeeQrCodeDownloadController extends Controller
 {
-    public function __invoke(string $publicSlug, EmployeeQrCodeService $qrCodeService): Response
-    {
+    public function __invoke(
+        Request $request,
+        string $publicSlug,
+        EmployeeQrCodeService $qrCodeService,
+        EmployeeAnalyticsTracker $analyticsTracker
+    ): Response {
         $employee = Employee::query()
             ->where('public_slug', $publicSlug)
             ->firstOrFail();
+
+        $analyticsTracker->record(
+            employee: $employee,
+            eventType: EmployeeAnalyticsEvent::EVENT_QR_DOWNLOAD,
+            request: $request
+        );
 
         $svg = $qrCodeService->svg($employee, 512);
 

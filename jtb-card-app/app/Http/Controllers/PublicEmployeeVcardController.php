@@ -4,19 +4,32 @@ namespace App\Http\Controllers;
 
 use App\Models\CompanySetting;
 use App\Models\Employee;
+use App\Models\EmployeeAnalyticsEvent;
+use App\Services\EmployeeAnalyticsTracker;
 use App\Services\EmployeeVcardService;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class PublicEmployeeVcardController extends Controller
 {
-    public function __invoke(string $publicSlug, EmployeeVcardService $vcardService): Response
-    {
+    public function __invoke(
+        Request $request,
+        string $publicSlug,
+        EmployeeVcardService $vcardService,
+        EmployeeAnalyticsTracker $analyticsTracker
+    ): Response {
         $employee = Employee::query()
             ->with(['branch', 'department', 'position'])
             ->where('public_slug', $publicSlug)
             ->firstOrFail();
 
         abort_unless((bool) $employee->is_active, 404);
+
+        $analyticsTracker->record(
+            employee: $employee,
+            eventType: EmployeeAnalyticsEvent::EVENT_VCARD_DOWNLOAD,
+            request: $request
+        );
 
         $companySetting = CompanySetting::query()->first();
 
