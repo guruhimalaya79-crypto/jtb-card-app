@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Employees\Schemas;
 
+use App\Services\EmployeeQrCodeService;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -96,36 +97,39 @@ class EmployeeForm
                     ->label('Active / 有効')
                     ->default(true),
 
-                Placeholder::make('public_card_preview')
-                    ->label('Public Card Preview / デジタル名刺プレビュー')
+                Placeholder::make('qr_code_preview')
+                    ->label('Public Card & QR Code / デジタル名刺・QRコード')
                     ->content(function ($record): HtmlString {
                         if (! $record || ! $record->exists || blank($record->public_slug)) {
-                            return new HtmlString('<span class="text-sm text-gray-500">Preview is available after saving the employee.</span>');
+                            return new HtmlString('<span class="text-sm text-gray-500">Public card URL and QR Code will be available after saving the employee. / デジタル名刺URLとQRコードは社員保存後に表示されます。</span>');
                         }
 
-                        $publicCardUrl = url('/c/' . $record->public_slug);
-
-                        return new HtmlString(
-                            '<a href="' . e($publicCardUrl) . '" target="_blank" class="text-primary-600 underline">'
-                            . e($publicCardUrl)
-                            . '</a>'
-                        );
-                    })
-                    ->columnSpanFull(),
-
-                Placeholder::make('qr_code_download')
-                    ->label('QR Code / QRコード')
-                    ->content(function ($record): HtmlString {
-                        if (! $record || ! $record->exists || blank($record->public_slug)) {
-                            return new HtmlString('<span class="text-sm text-gray-500">QR Code is available after saving the employee.</span>');
-                        }
-
+                        $qrCodeService = app(EmployeeQrCodeService::class);
+                        $publicCardUrl = $qrCodeService->publicUrl($record);
+                        $qrCodeSvg = $qrCodeService->svg($record, 180);
                         $qrCodeUrl = url('/c/' . $record->public_slug . '/qr-code');
 
                         return new HtmlString(
-                            '<a href="' . e($qrCodeUrl) . '" target="_blank" class="text-primary-600 underline">'
-                            . 'Open / Download QR Code'
+                            '<div class="space-y-4 rounded-xl border border-gray-200 bg-white p-4">'
+                            . '<div class="flex flex-col gap-4 md:flex-row md:items-start">'
+                            . '<div class="inline-flex rounded-xl border border-gray-200 bg-white p-3 shadow-sm">'
+                            . $qrCodeSvg
+                            . '</div>'
+                            . '<div class="space-y-3 text-sm">'
+                            . '<div class="font-semibold text-gray-900">Public Card URL / デジタル名刺URL</div>'
+                            . '<div class="break-all text-gray-700">' . e($publicCardUrl) . '</div>'
+                            . '<div class="text-gray-500">QR Code contains the public card URL only. / QRコードには公開カードURLのみが含まれます。</div>'
+                            . '<div class="flex flex-wrap gap-2 pt-2">'
+                            . '<a href="' . e($publicCardUrl) . '" target="_blank" class="inline-flex items-center rounded-lg border border-gray-300 px-3 py-2 font-semibold text-gray-700">'
+                            . 'Open Public Card / デジタル名刺を開く'
                             . '</a>'
+                            . '<a href="' . e($qrCodeUrl) . '" target="_blank" class="inline-flex items-center rounded-lg bg-primary-600 px-3 py-2 font-semibold text-white">'
+                            . 'Download QR Code / QRコードをダウンロード'
+                            . '</a>'
+                            . '</div>'
+                            . '</div>'
+                            . '</div>'
+                            . '</div>'
                         );
                     })
                     ->columnSpanFull(),
