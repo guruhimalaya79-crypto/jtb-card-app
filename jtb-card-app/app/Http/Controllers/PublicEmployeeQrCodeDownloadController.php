@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Services\EmployeeQrCodeService;
 use Illuminate\Http\Response;
-use Illuminate\Support\Str;
 
 class PublicEmployeeQrCodeDownloadController extends Controller
 {
@@ -13,22 +12,18 @@ class PublicEmployeeQrCodeDownloadController extends Controller
     {
         $employee = Employee::query()
             ->where('public_slug', $publicSlug)
-            ->where('is_active', true)
             ->firstOrFail();
 
-        $svg = $qrCodeService->downloadSvg($employee);
+        $svg = $qrCodeService->svg($employee, 512);
 
-        $baseName = $employee->employee_code
-            ?: $employee->full_name_en
-            ?: $employee->public_slug;
-
-        $fileName = Str::slug($baseName) . '-qr-code.svg';
+        $filename = $employee->employee_code
+            ? 'qr-code-' . strtolower($employee->employee_code) . '.svg'
+            : 'qr-code-' . $employee->public_slug . '.svg';
 
         return response($svg, 200, [
             'Content-Type' => 'image/svg+xml; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'public, max-age=3600',
+            'Content-Disposition' => 'inline; filename="' . $filename . '"',
+            'Cache-Control' => 'private, max-age=0, must-revalidate',
         ]);
     }
 }
