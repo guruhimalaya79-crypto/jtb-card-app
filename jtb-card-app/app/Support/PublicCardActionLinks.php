@@ -7,6 +7,7 @@ class PublicCardActionLinks
     public static function make(mixed $employee, mixed $companySetting = null): array
     {
         $actions = [];
+        $branch = data_get($employee, 'branch');
 
         $whatsappNumber = self::normalizeWhatsAppNumber(
             self::firstFilled($employee, ['mobile_phone'])
@@ -21,7 +22,9 @@ class PublicCardActionLinks
             ];
         }
 
-        $email = self::firstFilled($employee, ['email']);
+        $email = self::firstFilled($employee, ['email'])
+            ?? self::firstFilled($branch, ['email'])
+            ?? self::firstFilled($companySetting, ['email_general']);
 
         if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $actions['email'] = [
@@ -34,6 +37,7 @@ class PublicCardActionLinks
 
         $callNumber = self::normalizeTelNumber(
             self::firstFilled($employee, ['mobile_phone', 'phone'])
+                ?? self::firstFilled($branch, ['phone'])
                 ?? self::firstFilled($companySetting, ['phone'])
         );
 
@@ -60,11 +64,13 @@ class PublicCardActionLinks
         }
 
         $mapsUrl = self::normalizeWebsiteUrl(
-            self::firstFilled($companySetting, ['google_maps_url'])
+            self::firstFilled($branch, ['google_maps_url'])
+                ?? self::firstFilled($companySetting, ['google_maps_url'])
         );
 
         if ($mapsUrl === null) {
             $address = self::firstFilled($employee, ['address'])
+                ?? self::firstFilled($branch, ['address_en'])
                 ?? self::firstFilled($companySetting, ['address_en']);
 
             if ($address !== null) {

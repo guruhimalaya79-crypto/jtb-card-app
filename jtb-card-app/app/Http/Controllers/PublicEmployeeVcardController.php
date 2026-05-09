@@ -12,7 +12,7 @@ class PublicEmployeeVcardController extends Controller
     public function __invoke(string $publicSlug, EmployeeVcardService $vcardService): Response
     {
         $employee = Employee::query()
-            ->with(['department', 'position'])
+            ->with(['branch', 'department', 'position'])
             ->where('public_slug', $publicSlug)
             ->firstOrFail();
 

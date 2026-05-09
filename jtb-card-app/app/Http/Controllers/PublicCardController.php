@@ -11,7 +11,7 @@ class PublicCardController extends Controller
     public function show(string $publicSlug, EmployeeQrCodeService $qrCodeService)
     {
         $employee = Employee::query()
-            ->with(['department', 'position'])
+            ->with(['branch', 'department', 'position'])
             ->where('public_slug', $publicSlug)
             ->firstOrFail();
 
