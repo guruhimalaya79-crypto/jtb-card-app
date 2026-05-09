@@ -236,31 +236,31 @@
         ],
         [
             'key' => 'email',
-            'label' => 'Email',
+            'label' => 'Email / メール',
             'hint' => 'Send mail',
             'href' => $emailHref,
         ],
         [
             'key' => 'call',
-            'label' => 'Call',
+            'label' => 'Call / 電話',
             'hint' => 'Phone',
             'href' => $callHref,
         ],
         [
             'key' => 'website',
-            'label' => 'Website',
+            'label' => 'Website / ウェブサイト',
             'hint' => 'Visit',
             'href' => $websiteHref,
         ],
         [
             'key' => 'maps',
-            'label' => 'Map',
+            'label' => 'Map / 地図',
             'hint' => 'Location',
             'href' => $mapHref,
         ],
         [
             'key' => 'vcard',
-            'label' => 'Save Contact',
+            'label' => 'Save Contact / 連絡先保存',
             'hint' => 'vCard',
             'href' => $vcardUrl,
         ],
@@ -268,31 +268,31 @@
 
     $contactRows = [
         [
-            'label' => 'Company',
+            'label' => 'Company / 会社',
             'value' => $companyNameEn,
         ],
         [
-            'label' => 'Branch / Office',
+            'label' => 'Branch / Office / 支店・オフィス',
             'value' => $branchName,
         ],
         [
-            'label' => 'Division',
+            'label' => 'Department / 部門',
             'value' => $departmentName,
         ],
         [
-            'label' => 'Title',
+            'label' => 'Title / 役職',
             'value' => $positionEn,
         ],
         [
-            'label' => 'Address',
+            'label' => 'Address / 住所',
             'value' => $officeAddress,
         ],
         [
-            'label' => 'Office Phone',
+            'label' => 'Office Phone / 会社電話番号',
             'value' => $officePhone,
         ],
         [
-            'label' => 'Mobile',
+            'label' => 'Mobile / 携帯番号',
             'value' => $mobilePhone,
         ],
         [
@@ -300,11 +300,11 @@
             'value' => $whatsappPhone,
         ],
         [
-            'label' => 'Email',
+            'label' => 'Email / メール',
             'value' => $email,
         ],
         [
-            'label' => 'Website',
+            'label' => 'Website / ウェブサイト',
             'value' => $website,
         ],
     ];
@@ -789,7 +789,7 @@
                             @endif
                         </div>
 
-                        <div class="logo-box" aria-label="Company logo">
+                        <div class="logo-box" aria-label="Company logo / 会社ロゴ">
                             @if($logoUrl)
                                 <img src="{{ $logoUrl }}" alt="{{ $companyNameEn }} logo">
                             @else
@@ -860,7 +860,7 @@
                     </div>
 
                     <section class="section" aria-label="Contact details">
-                        <h2 class="section-title">Contact Details</h2>
+                        <h2 class="section-title">Contact Details / 連絡先情報</h2>
 
                         <div class="contact-list">
                             @foreach($contactRows as $row)
@@ -876,7 +876,7 @@
 
                     @if($qrMarkup)
                         <section class="section" aria-label="QR Code">
-                            <h2 class="section-title">QR Code</h2>
+                            <h2 class="section-title">QR Code / QRコード</h2>
 
                             <div class="qr-layout">
                                 <div class="qr-box">
@@ -884,14 +884,14 @@
                                 </div>
 
                                 <div class="qr-info">
-                                    <p class="qr-title">Scan to open this digital card</p>
+                                    <p class="qr-title">Scan to open this digital card / このデジタル名刺を開くにはスキャンしてください</p>
                                     <p class="qr-text">
-                                        QR Code berisi URL public card, bukan data pribadi pegawai langsung.
+                                        QR Code contains only the public card URL. It does not store employee personal data directly. / QRコードには公開カードURLのみが含まれ、社員の個人データは直接保存されません。
                                     </p>
 
                                     @if($qrDownloadUrl)
                                         <a class="qr-download" href="{{ $qrDownloadUrl }}">
-                                            Download QR Code
+                                            Download QR Code / QRコードをダウンロード
                                         </a>
                                     @endif
                                 </div>
@@ -902,7 +902,7 @@
             </article>
 
             <p class="footer-note">
-                Digital Business Card — {{ $companyNameEn }}
+                Digital Business Card / デジタル名刺 — {{ $companyNameEn }}
             </p>
         </div>
     </main>
