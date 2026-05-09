@@ -68,7 +68,11 @@ class EmployeeForm
                     ->preload()
                     ->live()
                     ->afterStateUpdated(function (Get $get, Set $set, $old): void {
-                        self::syncDisplayTitleEn($get, $set, previousDepartmentId: filled($old) ? (int) $old : null);
+                        self::syncDisplayTitleEn(
+                            get: $get,
+                            set: $set,
+                            previousDepartmentId: filled($old) ? (int) $old : null,
+                        );
                     }),
 
                 Select::make('position_id')
@@ -78,7 +82,11 @@ class EmployeeForm
                     ->preload()
                     ->live()
                     ->afterStateUpdated(function (Get $get, Set $set, $old): void {
-                        self::syncDisplayTitleEn($get, $set, previousPositionId: filled($old) ? (int) $old : null);
+                        self::syncDisplayTitleEn(
+                            get: $get,
+                            set: $set,
+                            previousPositionId: filled($old) ? (int) $old : null,
+                        );
                     }),
 
                 TextInput::make('display_title_en')
@@ -148,23 +156,35 @@ class EmployeeForm
             ]);
     }
 
-    private static function syncDisplayTitleEn(Get $get, Set $set, ?int $previousDepartmentId = null, ?int $previousPositionId = null): void
-    {
-        $departmentId = $get('department_id');
-        $positionId = $get('position_id');
+    private static function syncDisplayTitleEn(
+        Get $get,
+        Set $set,
+        ?int $previousDepartmentId = null,
+        ?int $previousPositionId = null,
+    ): void {
+        $departmentId = filled($get('department_id')) ? (int) $get('department_id') : null;
+        $positionId = filled($get('position_id')) ? (int) $get('position_id') : null;
+
         $newTitle = self::makeDisplayTitleEn($departmentId, $positionId);
 
         if (blank($newTitle)) {
             return;
         }
 
-        $currentTitle = trim((string) ($get('display_title_en') ?? ''));
-        $previousTitle = self::makeDisplayTitleEn(
-            $previousDepartmentId ?? $departmentId,
-            $previousPositionId ?? $positionId,
-        );
+        $currentTitle = self::cleanTitlePart($get('display_title_en'));
 
-        if ($currentTitle === '' || $currentTitle === $previousTitle) {
+        $generatedTitlesThatCanBeReplaced = array_filter(array_unique([
+            self::makeDisplayTitleEn($previousDepartmentId ?? $departmentId, $previousPositionId ?? $positionId),
+            self::makeDisplayTitleEn($departmentId, null),
+            self::makeDisplayTitleEn(null, $positionId),
+            self::makeDisplayTitleEn($previousDepartmentId, null),
+            self::makeDisplayTitleEn(null, $previousPositionId),
+        ]));
+
+        if (
+            blank($currentTitle)
+            || in_array($currentTitle, $generatedTitlesThatCanBeReplaced, true)
+        ) {
             $set('display_title_en', $newTitle);
         }
     }
