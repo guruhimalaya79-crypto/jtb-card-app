@@ -14,13 +14,15 @@ class DepartmentForm
         return $schema
             ->components([
                 TextInput::make('name_en')
-                    ->label('Nama Departemen (EN)')
+                    ->label('Nama Divisi / Departemen English')
                     ->required()
-                    ->maxLength(150),
+                    ->maxLength(255)
+                    ->helperText('Contoh: Sales, Finance, HR, Academic, Marketing.'),
 
                 TextInput::make('name_ja')
-                    ->label('Nama Departemen (JA)')
-                    ->maxLength(150),
+                    ->label('Nama Divisi / Departemen Jepang')
+                    ->maxLength(255)
+                    ->helperText('Contoh: 営業, 財務, 人事, 教務.'),
 
                 Textarea::make('description')
                     ->label('Deskripsi')

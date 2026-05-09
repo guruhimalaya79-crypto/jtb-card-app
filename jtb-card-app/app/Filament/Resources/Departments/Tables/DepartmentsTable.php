@@ -20,12 +20,12 @@ class DepartmentsTable
                     ->sortable(),
 
                 TextColumn::make('name_en')
-                    ->label('Nama EN')
+                    ->label('Divisi English')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('name_ja')
-                    ->label('Nama JA')
+                    ->label('Divisi Jepang')
                     ->searchable(),
 
                 IconColumn::make('is_active')
@@ -33,21 +33,19 @@ class DepartmentsTable
                     ->boolean(),
 
                 TextColumn::make('updated_at')
-                    ->label('Diubah')
-                    ->dateTime('d M Y H:i')
+                    ->label('Update Terakhir')
+                    ->dateTime()
                     ->sortable(),
             ])
             ->filters([
                 //
             ])
             ->recordActions([
-                EditAction::make()
-                    ->label('Ubah'),
+                EditAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->label('Hapus Terpilih'),
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

@@ -20,12 +20,12 @@ class PositionsTable
                     ->sortable(),
 
                 TextColumn::make('title_en')
-                    ->label('Jabatan EN')
+                    ->label('Jabatan / Level English')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('title_ja')
-                    ->label('Jabatan JA')
+                    ->label('Jabatan / Level Jepang')
                     ->searchable(),
 
                 IconColumn::make('is_active')
@@ -33,21 +33,19 @@ class PositionsTable
                     ->boolean(),
 
                 TextColumn::make('updated_at')
-                    ->label('Diubah')
-                    ->dateTime('d M Y H:i')
+                    ->label('Update Terakhir')
+                    ->dateTime()
                     ->sortable(),
             ])
             ->filters([
                 //
             ])
             ->recordActions([
-                EditAction::make()
-                    ->label('Ubah'),
+                EditAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->label('Hapus Terpilih'),
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

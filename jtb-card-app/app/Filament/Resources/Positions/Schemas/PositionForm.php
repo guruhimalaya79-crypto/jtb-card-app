@@ -14,13 +14,15 @@ class PositionForm
         return $schema
             ->components([
                 TextInput::make('title_en')
-                    ->label('Nama Jabatan (EN)')
+                    ->label('Nama Jabatan / Level English')
                     ->required()
-                    ->maxLength(150),
+                    ->maxLength(255)
+                    ->helperText('Gunakan level/peran umum. Contoh: Manager, Assistant Manager, Staff, Supervisor, Director.'),
 
                 TextInput::make('title_ja')
-                    ->label('Nama Jabatan (JA)')
-                    ->maxLength(150),
+                    ->label('Nama Jabatan / Level Jepang')
+                    ->maxLength(255)
+                    ->helperText('Contoh: マネージャー, アシスタントマネージャー, スタッフ.'),
 
                 Textarea::make('description')
                     ->label('Deskripsi')

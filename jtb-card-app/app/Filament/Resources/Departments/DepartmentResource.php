@@ -13,7 +13,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class DepartmentResource extends Resource
 {
@@ -21,17 +20,13 @@ class DepartmentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+    protected static ?string $navigationLabel = 'Divisi / Departemen';
 
-    protected static ?string $navigationLabel = 'Departemen';
+    protected static ?string $modelLabel = 'Divisi / Departemen';
 
-    protected static ?string $modelLabel = 'Departemen';
+    protected static ?string $pluralModelLabel = 'Divisi / Departemen';
 
-    protected static ?string $pluralModelLabel = 'Departemen';
-
-    protected static ?string $recordTitleAttribute = 'name_en';
-
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 4;
 
     public static function form(Schema $schema): Schema
     {
@@ -41,13 +36,6 @@ class DepartmentResource extends Resource
     public static function table(Table $table): Table
     {
         return DepartmentsTable::configure($table);
-    }
-
-    public static function getRelations(): array
-    {
-        return [
-            //
-        ];
     }
 
     public static function getPages(): array

@@ -13,7 +13,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class PositionResource extends Resource
 {
@@ -21,17 +20,13 @@ class PositionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+    protected static ?string $navigationLabel = 'Jabatan / Level';
 
-    protected static ?string $navigationLabel = 'Jabatan';
+    protected static ?string $modelLabel = 'Jabatan / Level';
 
-    protected static ?string $modelLabel = 'Jabatan';
+    protected static ?string $pluralModelLabel = 'Jabatan / Level';
 
-    protected static ?string $pluralModelLabel = 'Jabatan';
-
-    protected static ?string $recordTitleAttribute = 'title_en';
-
-    protected static ?int $navigationSort = 21;
+    protected static ?int $navigationSort = 5;
 
     public static function form(Schema $schema): Schema
     {
@@ -41,13 +36,6 @@ class PositionResource extends Resource
     public static function table(Table $table): Table
     {
         return PositionsTable::configure($table);
-    }
-
-    public static function getRelations(): array
-    {
-        return [
-            //
-        ];
     }
 
     public static function getPages(): array
