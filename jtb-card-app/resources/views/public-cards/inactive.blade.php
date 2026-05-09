@@ -8,22 +8,39 @@
             return null;
         }
 
+        if (is_array($path)) {
+            $path = reset($path);
+        }
+
+        if (blank($path)) {
+            return null;
+        }
+
+        $path = str_replace('\\', '/', $path);
+
         if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
             return $path;
         }
 
-        return Storage::url($path);
+        $path = ltrim($path, '/');
+
+        if (str_starts_with($path, 'public/')) {
+            $path = substr($path, strlen('public/'));
+        }
+
+        return asset('storage/' . $path);
     };
 
     $companyNameEn = $company?->company_name_en
         ?? $company?->name_en
-        ?? 'PT JTB Indonesia';
+        ?? 'Company Name';
 
     $companyNameJa = $company?->company_name_ja
         ?? $company?->name_ja
         ?? null;
 
     $logoUrl = $toPublicUrl($company?->logo_path ?? $company?->logo ?? null);
+    $logoFallback = mb_substr($companyNameEn, 0, 3);
 @endphp
 
 <!DOCTYPE html>
@@ -31,7 +48,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Digital Card Inactive</title>
+    <title>Digital Card Inactive / デジタル名刺無効</title>
 
     <style>
         :root {
@@ -165,7 +182,7 @@
             background: #f8fafc;
             border: 1px solid var(--line);
             font-size: 13px;
-            line-height: 1.55;
+            line-height: 1.65;
             color: var(--muted);
         }
     </style>
@@ -176,11 +193,11 @@
             <div class="accent-line"></div>
 
             <section class="content">
-                <div class="logo-box" aria-label="Company logo">
+                <div class="logo-box" aria-label="Company logo / 会社ロゴ">
                     @if($logoUrl)
                         <img src="{{ $logoUrl }}" alt="{{ $companyNameEn }} logo">
                     @else
-                        <span class="logo-placeholder">JTB</span>
+                        <span class="logo-placeholder">{{ $logoFallback }}</span>
                     @endif
                 </div>
 
@@ -190,17 +207,19 @@
                     <div class="company-name-ja">{{ $companyNameJa }}</div>
                 @endif
 
-                <div class="status-badge">Inactive Card</div>
+                <div class="status-badge">Inactive Card / 無効なカード</div>
 
-                <h1>This digital card is currently inactive</h1>
+                <h1>This digital card is currently inactive / このデジタル名刺は現在無効です</h1>
 
                 <p>
                     This employee digital business card is no longer available or has been temporarily disabled.
                 </p>
 
                 <div class="note">
-                    このデジタル名刺は現在ご利用いただけません。<br>
-                    For assistance, please contact the company directly.
+                    This card may have been disabled by the company administrator.<br>
+                    会社管理者により、このデジタル名刺は無効化されている可能性があります。<br><br>
+                    For assistance, please contact the company directly.<br>
+                    お問い合わせは会社窓口までお願いいたします。
                 </div>
             </section>
         </article>
