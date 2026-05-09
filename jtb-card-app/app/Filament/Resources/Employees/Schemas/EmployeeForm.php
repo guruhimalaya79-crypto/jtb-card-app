@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Employees\Schemas;
 
+use App\Models\Department;
+use App\Models\Position;
 use App\Services\EmployeeQrCodeService;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
@@ -9,6 +11,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
 
@@ -61,18 +65,26 @@ class EmployeeForm
                     ->label('Department / 部門')
                     ->relationship('department', 'name_en')
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->live()
+                    ->afterStateUpdated(function (Get $get, Set $set, $old): void {
+                        self::syncDisplayTitleEn($get, $set, previousDepartmentId: filled($old) ? (int) $old : null);
+                    }),
 
                 Select::make('position_id')
                     ->label('Position / 役職')
                     ->relationship('position', 'title_en')
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->live()
+                    ->afterStateUpdated(function (Get $get, Set $set, $old): void {
+                        self::syncDisplayTitleEn($get, $set, previousPositionId: filled($old) ? (int) $old : null);
+                    }),
 
                 TextInput::make('display_title_en')
                     ->label('Display Title EN / 表示役職 EN')
                     ->maxLength(255)
-                    ->helperText('Optional. Example: Sales Manager. If empty, the system can use Department + Position.'),
+                    ->helperText('Auto-filled from Department + Position, for example Sales + Manager = Sales Manager. You can still edit it manually.'),
 
                 TextInput::make('display_title_ja')
                     ->label('Display Title JA / 表示役職 JA')
@@ -134,5 +146,65 @@ class EmployeeForm
                     })
                     ->columnSpanFull(),
             ]);
+    }
+
+    private static function syncDisplayTitleEn(Get $get, Set $set, ?int $previousDepartmentId = null, ?int $previousPositionId = null): void
+    {
+        $departmentId = $get('department_id');
+        $positionId = $get('position_id');
+        $newTitle = self::makeDisplayTitleEn($departmentId, $positionId);
+
+        if (blank($newTitle)) {
+            return;
+        }
+
+        $currentTitle = trim((string) ($get('display_title_en') ?? ''));
+        $previousTitle = self::makeDisplayTitleEn(
+            $previousDepartmentId ?? $departmentId,
+            $previousPositionId ?? $positionId,
+        );
+
+        if ($currentTitle === '' || $currentTitle === $previousTitle) {
+            $set('display_title_en', $newTitle);
+        }
+    }
+
+    private static function makeDisplayTitleEn($departmentId, $positionId): ?string
+    {
+        $departmentName = filled($departmentId)
+            ? Department::query()->whereKey($departmentId)->value('name_en')
+            : null;
+
+        $positionTitle = filled($positionId)
+            ? Position::query()->whereKey($positionId)->value('title_en')
+            : null;
+
+        $departmentName = self::cleanTitlePart($departmentName);
+        $positionTitle = self::cleanTitlePart($positionTitle);
+
+        if (blank($departmentName) && blank($positionTitle)) {
+            return null;
+        }
+
+        if (blank($departmentName)) {
+            return $positionTitle;
+        }
+
+        if (blank($positionTitle)) {
+            return $departmentName;
+        }
+
+        if (stripos($positionTitle, $departmentName) !== false) {
+            return $positionTitle;
+        }
+
+        return trim($departmentName . ' ' . $positionTitle);
+    }
+
+    private static function cleanTitlePart(?string $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : preg_replace('/\s+/', ' ', $value);
     }
 }

@@ -172,20 +172,19 @@
     };
 
     $mapUrl = $branch?->google_maps_url
-        ?? $employee->google_maps_url
-        ?? $employee->google_map_url
-        ?? $employee->map_url
-        ?? $company?->google_maps_url
-        ?? $company?->google_map_url
-        ?? $company?->google_maps_link
-        ?? $company?->map_url
-        ?? null;
+        ?: $company?->google_maps_url
+        ?: null;
 
     $whatsappHref = $linkFor('whatsapp')
         ?? ($whatsappPhone ? 'https://wa.me/' . $normalizePhoneForWhatsApp($whatsappPhone) : null);
 
-    $emailHref = $linkFor('email')
-        ?? ($email ? 'mailto:' . $email : null);
+    $emailAddress = $email ? trim((string) $email) : null;
+    $emailSubject = 'Contact from Digital Business Card - ' . $nameEn;
+    $emailBody = 'Hello ' . $nameEn . ',';
+
+    $emailHref = $emailAddress && filter_var($emailAddress, FILTER_VALIDATE_EMAIL)
+        ? 'mailto:' . $emailAddress . '?subject=' . rawurlencode($emailSubject) . '&body=' . rawurlencode($emailBody)
+        : $linkFor('email');
 
     $callNumber = $mobilePhone ?? $officePhone;
 
@@ -195,10 +194,10 @@
     $websiteHref = $linkFor('website')
         ?? $normalizeWebsiteUrl($website);
 
-    $mapHref = $linkFor('map')
-        ?? $linkFor('maps')
-        ?? ($mapUrl ? $normalizeWebsiteUrl($mapUrl) : null)
-        ?? ($officeAddress ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($officeAddress) : null);
+    $mapHref = ($mapUrl ? $normalizeWebsiteUrl($mapUrl) : null)
+        ?? ($officeAddress ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($officeAddress) : null)
+        ?? $linkFor('map')
+        ?? $linkFor('maps');
 
     $photoPath = data_get($employee, 'profile_photo')
         ?? data_get($employee, 'photo_path')
@@ -300,8 +299,9 @@
             'value' => $whatsappPhone,
         ],
         [
+            'key' => 'email',
             'label' => 'Email / メール',
-            'value' => $email,
+            'value' => $emailAddress,
         ],
         [
             'label' => 'Website / ウェブサイト',
@@ -771,6 +771,33 @@
                 max-width: 520px;
             }
         }
+        .copy-email-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.6rem;
+        }
+
+        .copy-email-button {
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--white);
+            color: var(--navy);
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.45rem 0.75rem;
+        }
+
+        .copy-email-button:active {
+            transform: translateY(1px);
+        }
+
+        .copy-email-feedback {
+            color: var(--muted);
+            font-size: 0.75rem;
+        }
     </style>
 </head>
 <body>
@@ -867,7 +894,22 @@
                                 @if(filled($row['value']))
                                     <div class="contact-row">
                                         <div class="contact-label">{{ $row['label'] }}</div>
-                                        <div class="contact-value">{{ $row['value'] }}</div>
+                                        <div class="contact-value">
+                                            {{ $row['value'] }}
+
+                                            @if(($row['key'] ?? null) === 'email')
+                                                <div class="copy-email-actions">
+                                                    <button
+                                                        type="button"
+                                                        class="copy-email-button"
+                                                        data-copy-email="{{ $row['value'] }}"
+                                                    >
+                                                        Copy Email / メールをコピー
+                                                    </button>
+                                                    <span class="copy-email-feedback" data-copy-email-feedback></span>
+                                                </div>
+                                            @endif
+                                        </div>
                                     </div>
                                 @endif
                             @endforeach
@@ -906,5 +948,42 @@
             </p>
         </div>
     </main>
+    <script>
+        document.addEventListener('click', function (event) {
+            const button = event.target.closest('[data-copy-email]');
+
+            if (! button) {
+                return;
+            }
+
+            const email = button.getAttribute('data-copy-email');
+            const container = button.closest('.copy-email-actions');
+            const feedback = container ? container.querySelector('[data-copy-email-feedback]') : null;
+
+            const showCopied = function () {
+                if (! feedback) {
+                    return;
+                }
+
+                feedback.textContent = 'Copied / コピーしました';
+
+                window.setTimeout(function () {
+                    feedback.textContent = '';
+                }, 2500);
+            };
+
+            const fallbackCopy = function () {
+                window.prompt('Copy email address:', email);
+                showCopied();
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(email).then(showCopied).catch(fallbackCopy);
+                return;
+            }
+
+            fallbackCopy();
+        });
+    </script>
 </body>
 </html>
