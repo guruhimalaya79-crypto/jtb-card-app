@@ -22,7 +22,7 @@ class PublicEmployeeQrCodeDownloadController extends Controller
 
         return response($svg, 200, [
             'Content-Type' => 'image/svg+xml; charset=UTF-8',
-            'Content-Disposition' => 'inline; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
             'Cache-Control' => 'private, max-age=0, must-revalidate',
         ]);
     }
