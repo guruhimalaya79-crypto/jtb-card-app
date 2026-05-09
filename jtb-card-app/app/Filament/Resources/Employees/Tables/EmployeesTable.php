@@ -34,28 +34,35 @@ class EmployeesTable
 
                 TextColumn::make('full_name_ja')
                     ->label('Nama Jepang')
+                    ->searchable(),
+
+                TextColumn::make('branch.name_en')
+                    ->label('Cabang')
                     ->searchable()
-                    ->toggleable(),
+                    ->sortable(),
+
+                TextColumn::make('display_title_en')
+                    ->label('Display Title')
+                    ->searchable()
+                    ->placeholder('-'),
 
                 TextColumn::make('department.name_en')
-                    ->label('Department')
-                    ->sortable()
-                    ->searchable(),
+                    ->label('Departemen')
+                    ->searchable()
+                    ->sortable(),
 
                 TextColumn::make('position.title_en')
-                    ->label('Position')
-                    ->sortable()
-                    ->searchable(),
+                    ->label('Jabatan')
+                    ->searchable()
+                    ->sortable(),
 
                 TextColumn::make('email')
                     ->label('Email')
-                    ->searchable()
-                    ->toggleable(),
+                    ->searchable(),
 
                 TextColumn::make('mobile_phone')
-                    ->label('Mobile')
-                    ->searchable()
-                    ->toggleable(),
+                    ->label('HP / WhatsApp')
+                    ->searchable(),
 
                 IconColumn::make('is_active')
                     ->label('Aktif')
@@ -64,8 +71,7 @@ class EmployeesTable
                 TextColumn::make('created_at')
                     ->label('Dibuat')
                     ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->sortable(),
             ])
             ->filters([
                 TernaryFilter::make('is_active')

@@ -9,18 +9,21 @@ use Illuminate\Support\Str;
 class Employee extends Model
 {
     protected $fillable = [
-        'department_id',
-        'position_id',
         'employee_code',
-        'public_slug',
         'full_name_en',
         'full_name_ja',
         'email',
         'phone',
         'mobile_phone',
+        'branch_id',
+        'department_id',
+        'position_id',
+        'display_title_en',
+        'display_title_ja',
         'address',
         'profile_photo',
         'is_active',
+        'public_slug',
     ];
 
     protected $casts = [
@@ -29,40 +32,66 @@ class Employee extends Model
 
     protected static function booted(): void
     {
-        static::saving(function (Employee $employee) {
+        static::saving(function (Employee $employee): void {
             if (blank($employee->public_slug)) {
                 $employee->public_slug = static::generateUniquePublicSlug($employee);
             }
         });
     }
 
-    private static function generateUniquePublicSlug(Employee $employee): string
+    public static function generateUniquePublicSlug(Employee $employee): string
     {
         $baseSource = $employee->employee_code
             ?: $employee->full_name_en
-            ?: 'employee';
+            ?: 'employee-' . ($employee->id ?: Str::random(8));
 
-        $baseSlug = Str::slug($baseSource);
+        $baseSlug = Str::slug($baseSource) ?: 'employee-' . Str::random(8);
+        $candidateSlug = $baseSlug;
+        $counter = 2;
 
-        if (blank($baseSlug)) {
-            $baseSlug = 'employee';
-        }
-
-        $slug = $baseSlug;
-        $counter = 1;
-
-        while (static::query()
-            ->where('public_slug', $slug)
-            ->when($employee->exists, function ($query) use ($employee) {
-                $query->whereKeyNot($employee->getKey());
-            })
-            ->exists()
+        while (
+            static::query()
+                ->where('public_slug', $candidateSlug)
+                ->when(
+                    $employee->exists,
+                    fn ($query) => $query->where('id', '!=', $employee->id)
+                )
+                ->exists()
         ) {
-            $slug = $baseSlug . '-' . $counter;
+            $candidateSlug = $baseSlug . '-' . $counter;
             $counter++;
         }
 
-        return $slug;
+        return $candidateSlug;
+    }
+
+    public function resolvedTitleEn(): ?string
+    {
+        if (filled($this->display_title_en)) {
+            return $this->display_title_en;
+        }
+
+        $departmentName = $this->department?->name_en;
+        $positionTitle = $this->position?->title_en;
+
+        return trim(collect([$departmentName, $positionTitle])->filter()->implode(' ')) ?: null;
+    }
+
+    public function resolvedTitleJa(): ?string
+    {
+        if (filled($this->display_title_ja)) {
+            return $this->display_title_ja;
+        }
+
+        $departmentName = $this->department?->name_ja;
+        $positionTitle = $this->position?->title_ja;
+
+        return trim(collect([$departmentName, $positionTitle])->filter()->implode(' ')) ?: null;
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function department(): BelongsTo

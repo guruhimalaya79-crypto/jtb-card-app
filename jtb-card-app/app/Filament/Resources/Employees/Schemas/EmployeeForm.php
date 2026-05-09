@@ -2,8 +2,6 @@
 
 namespace App\Filament\Resources\Employees\Schemas;
 
-use App\Models\Employee;
-use App\Services\EmployeeQrCodeService;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -24,13 +22,21 @@ class EmployeeForm
                     ->maxLength(255)
                     ->unique(ignoreRecord: true),
 
+                Select::make('branch_id')
+                    ->label('Kantor Cabang')
+                    ->relationship('branch', 'name_en')
+                    ->searchable()
+                    ->preload()
+                    ->required()
+                    ->helperText('Pilih kantor/cabang tempat pegawai bekerja.'),
+
                 TextInput::make('full_name_en')
-                    ->label('Nama Lengkap English')
+                    ->label('Nama Lengkap English / Romaji')
                     ->required()
                     ->maxLength(255),
 
                 TextInput::make('full_name_ja')
-                    ->label('Nama Lengkap Jepang')
+                    ->label('Nama Jepang')
                     ->maxLength(255),
 
                 TextInput::make('email')
@@ -44,32 +50,35 @@ class EmployeeForm
                     ->maxLength(255),
 
                 TextInput::make('mobile_phone')
-                    ->label('Mobile Phone')
+                    ->label('HP / WhatsApp')
                     ->tel()
                     ->maxLength(255),
 
                 Select::make('department_id')
-                    ->label('Department')
-                    ->relationship(
-                        name: 'department',
-                        titleAttribute: 'name_en',
-                    )
+                    ->label('Departemen / Divisi')
+                    ->relationship('department', 'name_en')
                     ->searchable()
-                    ->preload()
-                    ->native(false),
+                    ->preload(),
 
                 Select::make('position_id')
-                    ->label('Position')
-                    ->relationship(
-                        name: 'position',
-                        titleAttribute: 'title_en',
-                    )
+                    ->label('Jabatan / Level')
+                    ->relationship('position', 'title_en')
                     ->searchable()
-                    ->preload()
-                    ->native(false),
+                    ->preload(),
+
+                TextInput::make('display_title_en')
+                    ->label('Display Title English')
+                    ->maxLength(255)
+                    ->helperText('Opsional. Contoh: Sales Manager. Jika kosong, nanti bisa dibentuk dari Departemen + Jabatan.'),
+
+                TextInput::make('display_title_ja')
+                    ->label('Display Title Jepang')
+                    ->maxLength(255)
+                    ->helperText('Opsional. Contoh: 営業マネージャー.'),
 
                 Textarea::make('address')
-                    ->label('Alamat')
+                    ->label('Alamat Kantor Khusus Pegawai')
+                    ->helperText('Opsional. Jika kosong, public card nanti dapat memakai alamat cabang/perusahaan.')
                     ->rows(3)
                     ->columnSpanFull(),
 
@@ -77,7 +86,7 @@ class EmployeeForm
                     ->label('Foto Profil')
                     ->image()
                     ->disk('public')
-                    ->directory('employees/profile-photos')
+                    ->directory('employee-photos')
                     ->visibility('public')
                     ->maxSize(2048),
 
@@ -85,77 +94,37 @@ class EmployeeForm
                     ->label('Aktif')
                     ->default(true),
 
-                Placeholder::make('qr_code_preview')
-                    ->label('QR Code Public Card')
-                    ->content(function (?Employee $record): HtmlString {
-                        if (! $record || blank($record->public_slug)) {
-                            return new HtmlString(
-                                '<span style="color:#6b7280;">QR Code akan muncul setelah data employee disimpan.</span>'
-                            );
+                Placeholder::make('public_card_preview')
+                    ->label('Preview Public Card')
+                    ->content(function ($record): HtmlString {
+                        if (! $record || ! $record->exists || blank($record->public_slug)) {
+                            return new HtmlString('<span class="text-sm text-gray-500">Preview tersedia setelah pegawai disimpan.</span>');
                         }
 
-                        $qrCodeService = app(EmployeeQrCodeService::class);
+                        $publicCardUrl = url('/c/' . $record->public_slug);
 
-                        $publicUrl = e($qrCodeService->publicUrl($record));
-                        $qrCodeSvg = $qrCodeService->svg($record, 180)->toHtml();
-
-                        return new HtmlString(<<<HTML
-<div style="display:flex; flex-direction:column; gap:10px;">
-    <div style="display:inline-block; width:max-content; padding:12px; background:#ffffff; border:1px solid #e5e7eb; border-radius:16px;">
-        {$qrCodeSvg}
-    </div>
-
-    <div style="font-size:12px; color:#6b7280; word-break:break-all;">
-        <a href="{$publicUrl}" target="_blank" rel="noopener noreferrer">
-            {$publicUrl}
-        </a>
-    </div>
-</div>
-HTML);
+                        return new HtmlString(
+                            '<a href="' . e($publicCardUrl) . '" target="_blank" class="text-primary-600 underline">'
+                            . e($publicCardUrl)
+                            . '</a>'
+                        );
                     })
                     ->columnSpanFull(),
 
                 Placeholder::make('qr_code_download')
-                    ->label('Download QR Code')
-                    ->content(function (?Employee $record): HtmlString {
-                        if (! $record) {
-                            return new HtmlString(
-                                '<span style="color:#6b7280;">Simpan data employee terlebih dahulu untuk download QR Code.</span>'
-                            );
+                    ->label('QR Code')
+                    ->content(function ($record): HtmlString {
+                        if (! $record || ! $record->exists || blank($record->public_slug)) {
+                            return new HtmlString('<span class="text-sm text-gray-500">QR Code tersedia setelah pegawai disimpan.</span>');
                         }
 
-                        if (blank($record->public_slug)) {
-                            return new HtmlString(
-                                '<span style="color:#6b7280;">Public slug belum tersedia.</span>'
-                            );
-                        }
+                        $qrCodeUrl = url('/c/' . $record->public_slug . '/qr-code');
 
-                        if (! $record->is_active) {
-                            return new HtmlString(
-                                '<span style="color:#6b7280;">Employee nonaktif. QR Code normal tidak dapat didownload.</span>'
-                            );
-                        }
-
-                        $downloadUrl = route('public-card.qr-code.download', [
-                            'publicSlug' => $record->public_slug,
-                        ]);
-
-                        return new HtmlString(<<<HTML
-<div style="display:flex; flex-direction:column; gap:10px;">
-    <a
-        href="{$downloadUrl}"
-        target="_blank"
-        rel="noopener noreferrer"
-        style="display:inline-flex; width:max-content; align-items:center; gap:8px; padding:10px 14px; background:#2563eb; color:#ffffff; text-decoration:none; border-radius:10px; font-size:14px; font-weight:600;"
-    >
-        Download QR Code SVG
-    </a>
-
-    <div style="font-size:12px; color:#6b7280;">
-        File download akan berisi QR Code untuk membuka public card employee ini.
-    </div>
-</div>
-HTML);
+                        return new HtmlString(
+                            '<a href="' . e($qrCodeUrl) . '" target="_blank" class="text-primary-600 underline">'
+                            . 'Buka / Download QR Code'
+                            . '</a>'
+                        );
                     })
                     ->columnSpanFull(),
             ]);
