@@ -18,74 +18,74 @@ class EmployeeForm
         return $schema
             ->components([
                 TextInput::make('employee_code')
-                    ->label('Kode Employee')
-                    ->placeholder('Otomatis dibuat saat pegawai disimpan')
-                    ->helperText('Otomatis dibuat berdasarkan prefix di Company Setting. Contoh: JTB0001, FUJI0001.')
+                    ->label('Employee Code / 社員コード')
+                    ->placeholder('Automatically generated when the employee is saved')
+                    ->helperText('Automatically generated from Company Setting prefix. Example: JTB0001, FUJI0001.')
                     ->disabled()
                     ->dehydrated(false),
 
                 Select::make('branch_id')
-                    ->label('Kantor Cabang')
+                    ->label('Branch / 支店')
                     ->relationship('branch', 'name_en')
                     ->searchable()
                     ->preload()
                     ->required()
-                    ->helperText('Pilih kantor/cabang tempat pegawai bekerja.'),
+                    ->helperText('Select the branch or office where the employee works.'),
 
                 TextInput::make('full_name_en')
-                    ->label('Nama Lengkap English / Romaji')
+                    ->label('Full Name EN / 氏名 EN')
                     ->required()
                     ->maxLength(255),
 
                 TextInput::make('full_name_ja')
-                    ->label('Nama Jepang')
+                    ->label('Full Name JA / 氏名 JA')
                     ->maxLength(255),
 
                 TextInput::make('email')
-                    ->label('Email')
+                    ->label('Email / メール')
                     ->email()
                     ->maxLength(255),
 
                 TextInput::make('phone')
-                    ->label('Telepon Kantor')
+                    ->label('Office Phone / 会社電話番号')
                     ->tel()
                     ->maxLength(255),
 
                 TextInput::make('mobile_phone')
-                    ->label('HP / WhatsApp')
+                    ->label('Mobile / WhatsApp / 携帯・WhatsApp')
                     ->tel()
                     ->maxLength(255),
 
                 Select::make('department_id')
-                    ->label('Departemen / Divisi')
+                    ->label('Department / 部門')
                     ->relationship('department', 'name_en')
                     ->searchable()
                     ->preload(),
 
                 Select::make('position_id')
-                    ->label('Jabatan / Level')
+                    ->label('Position / 役職')
                     ->relationship('position', 'title_en')
                     ->searchable()
                     ->preload(),
 
                 TextInput::make('display_title_en')
-                    ->label('Display Title English')
+                    ->label('Display Title EN / 表示役職 EN')
                     ->maxLength(255)
-                    ->helperText('Opsional. Contoh: Sales Manager. Jika kosong, nanti bisa dibentuk dari Departemen + Jabatan.'),
+                    ->helperText('Optional. Example: Sales Manager. If empty, the system can use Department + Position.'),
 
                 TextInput::make('display_title_ja')
-                    ->label('Display Title Jepang')
+                    ->label('Display Title JA / 表示役職 JA')
                     ->maxLength(255)
-                    ->helperText('Opsional. Contoh: 営業マネージャー.'),
+                    ->helperText('Optional. Example: 営業マネージャー.'),
 
                 Textarea::make('address')
-                    ->label('Alamat Kantor Khusus Pegawai')
-                    ->helperText('Opsional. Jika kosong, public card nanti dapat memakai alamat cabang/perusahaan.')
+                    ->label('Custom Office Address / 個別勤務先住所')
+                    ->helperText('Optional. If empty, the public card can use the branch or company address.')
                     ->rows(3)
                     ->columnSpanFull(),
 
                 FileUpload::make('profile_photo')
-                    ->label('Foto Profil')
+                    ->label('Profile Photo / プロフィール写真')
                     ->image()
                     ->disk('public')
                     ->directory('employee-photos')
@@ -93,14 +93,14 @@ class EmployeeForm
                     ->maxSize(2048),
 
                 Toggle::make('is_active')
-                    ->label('Aktif')
+                    ->label('Active / 有効')
                     ->default(true),
 
                 Placeholder::make('public_card_preview')
-                    ->label('Preview Public Card')
+                    ->label('Public Card Preview / デジタル名刺プレビュー')
                     ->content(function ($record): HtmlString {
                         if (! $record || ! $record->exists || blank($record->public_slug)) {
-                            return new HtmlString('<span class="text-sm text-gray-500">Preview tersedia setelah pegawai disimpan.</span>');
+                            return new HtmlString('<span class="text-sm text-gray-500">Preview is available after saving the employee.</span>');
                         }
 
                         $publicCardUrl = url('/c/' . $record->public_slug);
@@ -114,17 +114,17 @@ class EmployeeForm
                     ->columnSpanFull(),
 
                 Placeholder::make('qr_code_download')
-                    ->label('QR Code')
+                    ->label('QR Code / QRコード')
                     ->content(function ($record): HtmlString {
                         if (! $record || ! $record->exists || blank($record->public_slug)) {
-                            return new HtmlString('<span class="text-sm text-gray-500">QR Code tersedia setelah pegawai disimpan.</span>');
+                            return new HtmlString('<span class="text-sm text-gray-500">QR Code is available after saving the employee.</span>');
                         }
 
                         $qrCodeUrl = url('/c/' . $record->public_slug . '/qr-code');
 
                         return new HtmlString(
                             '<a href="' . e($qrCodeUrl) . '" target="_blank" class="text-primary-600 underline">'
-                            . 'Buka / Download QR Code'
+                            . 'Open / Download QR Code'
                             . '</a>'
                         );
                     })

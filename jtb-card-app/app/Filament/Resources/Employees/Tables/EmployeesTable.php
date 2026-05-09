@@ -18,64 +18,64 @@ class EmployeesTable
         return $table
             ->columns([
                 ImageColumn::make('profile_photo')
-                    ->label('Foto')
+                    ->label('Photo / 写真')
                     ->disk('public')
                     ->circular(),
 
                 TextColumn::make('employee_code')
-                    ->label('Kode')
+                    ->label('Code / コード')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('full_name_en')
-                    ->label('Nama English')
+                    ->label('Name EN / 氏名 EN')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('full_name_ja')
-                    ->label('Nama Jepang')
+                    ->label('Name JA / 氏名 JA')
                     ->searchable(),
 
                 TextColumn::make('branch.name_en')
-                    ->label('Cabang')
+                    ->label('Branch / 支店')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('display_title_en')
-                    ->label('Display Title')
+                    ->label('Display Title / 表示役職')
                     ->searchable()
                     ->placeholder('-'),
 
                 TextColumn::make('department.name_en')
-                    ->label('Departemen')
+                    ->label('Department / 部門')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('position.title_en')
-                    ->label('Jabatan')
+                    ->label('Position / 役職')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('email')
-                    ->label('Email')
+                    ->label('Email / メール')
                     ->searchable(),
 
                 TextColumn::make('mobile_phone')
-                    ->label('HP / WhatsApp')
+                    ->label('Mobile / 携帯')
                     ->searchable(),
 
                 IconColumn::make('is_active')
-                    ->label('Aktif')
+                    ->label('Active / 有効')
                     ->boolean(),
 
                 TextColumn::make('created_at')
-                    ->label('Dibuat')
+                    ->label('Created At / 作成日')
                     ->dateTime()
                     ->sortable(),
             ])
             ->filters([
                 TernaryFilter::make('is_active')
-                    ->label('Status Aktif'),
+                    ->label('Active Status / 有効ステータス'),
             ])
             ->recordActions([
                 EditAction::make(),
