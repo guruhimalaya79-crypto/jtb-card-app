@@ -4,10 +4,14 @@ namespace App\Support;
 
 class PublicCardActionLinks
 {
-    public static function make(mixed $employee, mixed $companySetting = null): array
-    {
+    public static function make(
+        mixed $employee,
+        mixed $companySetting = null,
+        bool $useTrackedContactActions = false
+    ): array {
         $actions = [];
         $branch = data_get($employee, 'branch');
+        $publicSlug = data_get($employee, 'public_slug');
 
         $whatsappNumber = self::normalizeWhatsAppNumber(
             self::firstFilled($employee, ['mobile_phone'])
@@ -17,7 +21,12 @@ class PublicCardActionLinks
             $actions['whatsapp'] = [
                 'label' => 'WhatsApp',
                 'hint' => 'Chat',
-                'url' => 'https://wa.me/' . $whatsappNumber,
+                'url' => self::trackedOrDirectUrl(
+                    $useTrackedContactActions,
+                    $publicSlug,
+                    'whatsapp',
+                    'https://wa.me/' . $whatsappNumber
+                ),
                 'external' => true,
             ];
         }
@@ -30,7 +39,12 @@ class PublicCardActionLinks
             $actions['email'] = [
                 'label' => 'Email',
                 'hint' => 'Send mail',
-                'url' => 'mailto:' . $email,
+                'url' => self::trackedOrDirectUrl(
+                    $useTrackedContactActions,
+                    $publicSlug,
+                    'email',
+                    'mailto:' . $email
+                ),
                 'external' => false,
             ];
         }
@@ -45,7 +59,12 @@ class PublicCardActionLinks
             $actions['call'] = [
                 'label' => 'Call',
                 'hint' => 'Phone',
-                'url' => 'tel:' . $callNumber,
+                'url' => self::trackedOrDirectUrl(
+                    $useTrackedContactActions,
+                    $publicSlug,
+                    'call',
+                    'tel:' . $callNumber
+                ),
                 'external' => false,
             ];
         }
@@ -91,6 +110,22 @@ class PublicCardActionLinks
         }
 
         return $actions;
+    }
+
+    private static function trackedOrDirectUrl(
+        bool $useTrackedContactActions,
+        ?string $publicSlug,
+        string $action,
+        string $directUrl
+    ): string {
+        if (! $useTrackedContactActions || blank($publicSlug)) {
+            return $directUrl;
+        }
+
+        return route('public-card.action.redirect', [
+            'publicSlug' => $publicSlug,
+            'action' => $action,
+        ]);
     }
 
     private static function firstFilled(mixed $model, array $fields): ?string
