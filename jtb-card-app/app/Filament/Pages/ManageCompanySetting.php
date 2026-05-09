@@ -17,11 +17,11 @@ class ManageCompanySetting extends Page
 {
     protected string $view = 'filament.pages.manage-company-setting';
 
-    protected static ?string $title = 'Pengaturan Perusahaan';
+    protected static ?string $title = 'Company Setting / 会社設定';
 
-    protected static ?string $navigationLabel = 'Pengaturan Perusahaan';
+    protected static ?string $navigationLabel = 'Company Setting / 会社設定';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Pengaturan';
+    protected static string | \UnitEnum | null $navigationGroup = 'Settings / 設定';
 
     protected static ?string $slug = 'company-setting';
 
@@ -41,16 +41,16 @@ class ManageCompanySetting extends Page
             ->components([
                 FormComponent::make([
                     TextInput::make('company_name_en')
-                        ->label('Nama Perusahaan (English)')
+                        ->label('Company Name EN / 会社名 EN')
                         ->required()
                         ->maxLength(150),
 
                     TextInput::make('company_name_ja')
-                        ->label('Nama Perusahaan (Jepang)')
+                        ->label('Company Name JA / 会社名 JA')
                         ->maxLength(150),
 
                     FileUpload::make('logo')
-                        ->label('Logo Perusahaan')
+                        ->label('Company Logo / 会社ロゴ')
                         ->image()
                         ->disk('public')
                         ->directory('company/logos')
@@ -59,43 +59,51 @@ class ManageCompanySetting extends Page
                         ->imagePreviewHeight('120')
                         ->downloadable()
                         ->openable()
-                        ->helperText('Upload logo PNG, JPG, JPEG, atau WebP. Maksimal 2 MB.'),
+                        ->helperText('Upload PNG, JPG, JPEG, or WebP logo. Maximum size: 2 MB.'),
 
                     Textarea::make('address_en')
-                        ->label('Alamat Kantor (English)')
+                        ->label('Company Address EN / 会社住所 EN')
                         ->required()
                         ->rows(3),
 
                     Textarea::make('address_ja')
-                        ->label('Alamat Kantor (Jepang)')
+                        ->label('Company Address JA / 会社住所 JA')
                         ->rows(3),
 
                     TextInput::make('phone')
-                        ->label('Telepon Kantor')
+                        ->label('Company Phone / 会社電話番号')
                         ->maxLength(50),
 
                     TextInput::make('email_general')
-                        ->label('Email Umum')
+                        ->label('General Email / 代表メール')
                         ->email()
                         ->maxLength(150),
 
                     TextInput::make('website')
-                        ->label('Website')
+                        ->label('Website / ウェブサイト')
                         ->url()
                         ->maxLength(255)
-                        ->helperText('Contoh: https://www.example.com'),
+                        ->helperText('Example: https://www.example.com'),
 
                     TextInput::make('google_maps_url')
-                        ->label('Google Maps URL')
+                        ->label('Google Maps URL / GoogleマップURL')
                         ->url()
                         ->maxLength(2048)
-                        ->helperText('Opsional. Isi link Google Maps kantor jika sudah tersedia.'),
+                        ->helperText('Optional. Use the company or main office Google Maps link.'),
+
+                    TextInput::make('employee_code_prefix')
+                        ->label('Employee Code Prefix / 社員コード接頭辞')
+                        ->required()
+                        ->maxLength(20)
+                        ->helperText('Used to generate employee codes. Example: JTB, FUJI, BALI.')
+                        ->formatStateUsing(fn ($state) => strtoupper((string) $state))
+                        ->dehydrateStateUsing(fn ($state) => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $state) ?: 'JTB')),
                 ])
                     ->livewireSubmitHandler('save')
                     ->footer([
                         Actions::make([
                             Action::make('save')
-                                ->label('Simpan Pengaturan')
+                                ->label('Save Setting / 保存')
                                 ->submit('save')
                                 ->keyBindings(['mod+s']),
                         ]),
@@ -126,7 +134,7 @@ class ManageCompanySetting extends Page
 
         Notification::make()
             ->success()
-            ->title('Pengaturan perusahaan berhasil disimpan')
+            ->title('Company setting saved / 会社設定を保存しました')
             ->send();
     }
 

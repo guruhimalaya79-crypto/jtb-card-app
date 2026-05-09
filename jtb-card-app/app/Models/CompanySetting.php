@@ -17,12 +17,9 @@ class CompanySetting extends Model
         'email_general',
         'website',
         'google_maps_url',
+        'employee_code_prefix',
     ];
 
-    /**
-     * Ambil company setting utama.
-     * Nanti public digital card bisa memakai method ini.
-     */
     public static function current(): ?self
     {
         return self::query()
@@ -30,9 +27,6 @@ class CompanySetting extends Model
             ->first();
     }
 
-    /**
-     * URL logo publik jika logo sudah diupload.
-     */
     public function getLogoUrlAttribute(): ?string
     {
         if (! $this->logo) {
