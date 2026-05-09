@@ -14,23 +14,23 @@ class PositionForm
         return $schema
             ->components([
                 TextInput::make('title_en')
-                    ->label('Nama Jabatan / Level English')
+                    ->label('Position Name EN / 役職名 EN')
                     ->required()
                     ->maxLength(255)
-                    ->helperText('Gunakan level/peran umum. Contoh: Manager, Assistant Manager, Staff, Supervisor, Director.'),
+                    ->helperText('Use general role or level. Example: Manager, Assistant Manager, Staff, Supervisor, Director.'),
 
                 TextInput::make('title_ja')
-                    ->label('Nama Jabatan / Level Jepang')
+                    ->label('Position Name JA / 役職名 JA')
                     ->maxLength(255)
-                    ->helperText('Contoh: マネージャー, アシスタントマネージャー, スタッフ.'),
+                    ->helperText('Example: マネージャー, アシスタントマネージャー, スタッフ.'),
 
                 Textarea::make('description')
-                    ->label('Deskripsi')
+                    ->label('Description / 説明')
                     ->rows(3)
                     ->columnSpanFull(),
 
                 Toggle::make('is_active')
-                    ->label('Aktif')
+                    ->label('Active / 有効')
                     ->default(true),
             ]);
     }

@@ -14,23 +14,23 @@ class DepartmentForm
         return $schema
             ->components([
                 TextInput::make('name_en')
-                    ->label('Nama Divisi / Departemen English')
+                    ->label('Department Name EN / 部門名 EN')
                     ->required()
                     ->maxLength(255)
-                    ->helperText('Contoh: Sales, Finance, HR, Academic, Marketing.'),
+                    ->helperText('Example: Sales, Finance, HR, Academic, Marketing.'),
 
                 TextInput::make('name_ja')
-                    ->label('Nama Divisi / Departemen Jepang')
+                    ->label('Department Name JA / 部門名 JA')
                     ->maxLength(255)
-                    ->helperText('Contoh: 営業, 財務, 人事, 教務.'),
+                    ->helperText('Example: 営業, 財務, 人事, 教務.'),
 
                 Textarea::make('description')
-                    ->label('Deskripsi')
+                    ->label('Description / 説明')
                     ->rows(3)
                     ->columnSpanFull(),
 
                 Toggle::make('is_active')
-                    ->label('Aktif')
+                    ->label('Active / 有効')
                     ->default(true),
             ]);
     }

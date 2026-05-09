@@ -14,53 +14,53 @@ class BranchForm
         return $schema
             ->components([
                 TextInput::make('branch_code')
-                    ->label('Kode Cabang')
+                    ->label('Branch Code / 支店コード')
                     ->required()
                     ->maxLength(50)
                     ->unique(ignoreRecord: true)
-                    ->helperText('Contoh: JTB-BALI, DPS-AYN, SGR, BSD.'),
+                    ->helperText('Example: JTB-BALI, DPS-AYN, SGR, BSD.'),
 
                 TextInput::make('name_en')
-                    ->label('Nama Cabang English')
+                    ->label('Branch Name EN / 支店名 EN')
                     ->required()
                     ->maxLength(255),
 
                 TextInput::make('name_ja')
-                    ->label('Nama Cabang Jepang')
+                    ->label('Branch Name JA / 支店名 JA')
                     ->maxLength(255),
 
                 Textarea::make('address_en')
-                    ->label('Alamat English')
+                    ->label('Branch Address EN / 支店住所 EN')
                     ->rows(3)
                     ->columnSpanFull(),
 
                 Textarea::make('address_ja')
-                    ->label('Alamat Jepang')
+                    ->label('Branch Address JA / 支店住所 JA')
                     ->rows(3)
                     ->columnSpanFull(),
 
                 TextInput::make('phone')
-                    ->label('Telepon Cabang')
+                    ->label('Branch Phone / 支店電話番号')
                     ->tel()
                     ->maxLength(255),
 
                 TextInput::make('email')
-                    ->label('Email Cabang')
+                    ->label('Branch Email / 支店メール')
                     ->email()
                     ->maxLength(255),
 
                 TextInput::make('google_maps_url')
-                    ->label('Google Maps URL')
+                    ->label('Google Maps URL / GoogleマップURL')
                     ->url()
                     ->maxLength(255)
                     ->columnSpanFull(),
 
                 Toggle::make('is_head_office')
-                    ->label('Kantor Pusat / Utama')
+                    ->label('Head Office / 本社')
                     ->default(false),
 
                 Toggle::make('is_active')
-                    ->label('Aktif')
+                    ->label('Active / 有効')
                     ->default(true),
             ]);
     }

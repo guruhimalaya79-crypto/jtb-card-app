@@ -20,20 +20,20 @@ class PositionsTable
                     ->sortable(),
 
                 TextColumn::make('title_en')
-                    ->label('Jabatan / Level English')
+                    ->label('Position Name EN / 役職名 EN')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('title_ja')
-                    ->label('Jabatan / Level Jepang')
+                    ->label('Position Name JA / 役職名 JA')
                     ->searchable(),
 
                 IconColumn::make('is_active')
-                    ->label('Aktif')
+                    ->label('Active / 有効')
                     ->boolean(),
 
                 TextColumn::make('updated_at')
-                    ->label('Update Terakhir')
+                    ->label('Updated At / 更新日')
                     ->dateTime()
                     ->sortable(),
             ])

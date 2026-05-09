@@ -20,11 +20,11 @@ class DepartmentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 
-    protected static ?string $navigationLabel = 'Divisi / Departemen';
+    protected static ?string $navigationLabel = 'Department / 部門';
 
-    protected static ?string $modelLabel = 'Divisi / Departemen';
+    protected static ?string $modelLabel = 'Department / 部門';
 
-    protected static ?string $pluralModelLabel = 'Divisi / Departemen';
+    protected static ?string $pluralModelLabel = 'Departments / 部門';
 
     protected static ?int $navigationSort = 4;
 

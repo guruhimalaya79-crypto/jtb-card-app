@@ -20,20 +20,20 @@ class DepartmentsTable
                     ->sortable(),
 
                 TextColumn::make('name_en')
-                    ->label('Divisi English')
+                    ->label('Department Name EN / 部門名 EN')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('name_ja')
-                    ->label('Divisi Jepang')
+                    ->label('Department Name JA / 部門名 JA')
                     ->searchable(),
 
                 IconColumn::make('is_active')
-                    ->label('Aktif')
+                    ->label('Active / 有効')
                     ->boolean(),
 
                 TextColumn::make('updated_at')
-                    ->label('Update Terakhir')
+                    ->label('Updated At / 更新日')
                     ->dateTime()
                     ->sortable(),
             ])

@@ -20,11 +20,11 @@ class BranchResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 
-    protected static ?string $navigationLabel = 'Kantor Cabang';
+    protected static ?string $navigationLabel = 'Branch / 支店';
 
-    protected static ?string $modelLabel = 'Kantor Cabang';
+    protected static ?string $modelLabel = 'Branch / 支店';
 
-    protected static ?string $pluralModelLabel = 'Kantor Cabang';
+    protected static ?string $pluralModelLabel = 'Branches / 支店';
 
     protected static ?int $navigationSort = 3;
 

@@ -16,37 +16,37 @@ class BranchesTable
         return $table
             ->columns([
                 TextColumn::make('branch_code')
-                    ->label('Kode')
+                    ->label('Code / コード')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('name_en')
-                    ->label('Nama English')
+                    ->label('Branch Name EN / 支店名 EN')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('name_ja')
-                    ->label('Nama Jepang')
+                    ->label('Branch Name JA / 支店名 JA')
                     ->searchable(),
 
                 TextColumn::make('phone')
-                    ->label('Telepon')
+                    ->label('Phone / 電話番号')
                     ->searchable(),
 
                 TextColumn::make('email')
-                    ->label('Email')
+                    ->label('Email / メール')
                     ->searchable(),
 
                 IconColumn::make('is_head_office')
-                    ->label('Utama')
+                    ->label('Head Office / 本社')
                     ->boolean(),
 
                 IconColumn::make('is_active')
-                    ->label('Aktif')
+                    ->label('Active / 有効')
                     ->boolean(),
 
                 TextColumn::make('updated_at')
-                    ->label('Update Terakhir')
+                    ->label('Updated At / 更新日')
                     ->dateTime()
                     ->sortable(),
             ])

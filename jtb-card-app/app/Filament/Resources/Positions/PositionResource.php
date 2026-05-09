@@ -20,11 +20,11 @@ class PositionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
 
-    protected static ?string $navigationLabel = 'Jabatan / Level';
+    protected static ?string $navigationLabel = 'Position / 役職';
 
-    protected static ?string $modelLabel = 'Jabatan / Level';
+    protected static ?string $modelLabel = 'Position / 役職';
 
-    protected static ?string $pluralModelLabel = 'Jabatan / Level';
+    protected static ?string $pluralModelLabel = 'Positions / 役職';
 
     protected static ?int $navigationSort = 5;
 
