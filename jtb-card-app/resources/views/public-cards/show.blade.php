@@ -1,8 +1,14 @@
 @php
-    use Illuminate\Support\Facades\Storage;
+    use App\Support\PublicCardActionLinks;
 
     $company = $companySetting ?? $company ?? null;
-    $actionLinks = $actionLinks ?? $links ?? $actions ?? $actionUrls ?? [];
+    $branch = $employee->branch ?? null;
+
+    $actionLinks = $actionLinks
+        ?? $links
+        ?? $actions
+        ?? $actionUrls
+        ?? PublicCardActionLinks::make($employee, $company);
 
     $toPublicUrl = function ($path) {
         if (blank($path)) {
@@ -49,41 +55,68 @@
         ?? $employee->name_ja
         ?? null;
 
-    $positionEn = $employee->position?->name_en
-        ?? $employee->title_en
-        ?? $employee->job_title_en
-        ?? null;
+    $positionEn = method_exists($employee, 'resolvedTitleEn')
+        ? $employee->resolvedTitleEn()
+        : (
+            $employee->display_title_en
+            ?? $employee->position?->title_en
+            ?? $employee->position?->name_en
+            ?? $employee->title_en
+            ?? $employee->job_title_en
+            ?? null
+        );
 
-    $positionJa = $employee->position?->name_ja
-        ?? $employee->title_ja
-        ?? $employee->job_title_ja
-        ?? null;
+    $positionJa = method_exists($employee, 'resolvedTitleJa')
+        ? $employee->resolvedTitleJa()
+        : (
+            $employee->display_title_ja
+            ?? $employee->position?->title_ja
+            ?? $employee->position?->name_ja
+            ?? $employee->title_ja
+            ?? $employee->job_title_ja
+            ?? null
+        );
 
     $departmentName = $employee->department?->name_en
         ?? $employee->department?->name
+        ?? null;
+
+    $departmentNameJa = $employee->department?->name_ja
+        ?? null;
+
+    $branchName = $branch?->name_en
+        ?? $employee->office_name
+        ?? $company?->office_name
+        ?? null;
+
+    $branchNameJa = $branch?->name_ja
         ?? null;
 
     $groupName = $employee->group_name ?? null;
 
     $companyNameEn = $company?->company_name_en
         ?? $company?->name_en
-        ?? 'PT JTB Indonesia';
+        ?? 'Company Name';
 
     $companyNameJa = $company?->company_name_ja
         ?? $company?->name_ja
         ?? null;
 
-    $officeName = $employee->office_name
-        ?? $company?->office_name
-        ?? null;
-
-    $officeAddress = $employee->office_address
+    $officeAddress = $employee->address
+        ?? $employee->office_address
+        ?? $branch?->address_en
         ?? $company?->address_en
         ?? $company?->office_address
         ?? $company?->address
         ?? null;
 
-    $officePhone = $employee->office_phone
+    $officeAddressJa = $branch?->address_ja
+        ?? $company?->address_ja
+        ?? null;
+
+    $officePhone = $employee->phone
+        ?? $employee->office_phone
+        ?? $branch?->phone
         ?? $company?->phone
         ?? $company?->office_phone
         ?? null;
@@ -95,7 +128,10 @@
         ?? $employee->mobile_phone
         ?? null;
 
-    $email = $employee->email ?? null;
+    $email = $employee->email
+        ?? $branch?->email
+        ?? $company?->email_general
+        ?? null;
 
     $website = $employee->website
         ?? $company?->website
@@ -135,7 +171,8 @@
         return 'https://' . $url;
     };
 
-    $mapUrl = $employee->google_maps_url
+    $mapUrl = $branch?->google_maps_url
+        ?? $employee->google_maps_url
         ?? $employee->google_map_url
         ?? $employee->map_url
         ?? $company?->google_maps_url
@@ -216,7 +253,7 @@
             'href' => $websiteHref,
         ],
         [
-            'key' => 'map',
+            'key' => 'maps',
             'label' => 'Map',
             'hint' => 'Location',
             'href' => $mapHref,
@@ -235,8 +272,16 @@
             'value' => $companyNameEn,
         ],
         [
-            'label' => 'Office',
-            'value' => $officeName,
+            'label' => 'Branch / Office',
+            'value' => $branchName,
+        ],
+        [
+            'label' => 'Division',
+            'value' => $departmentName,
+        ],
+        [
+            'label' => 'Title',
+            'value' => $positionEn,
         ],
         [
             'label' => 'Address',
@@ -748,7 +793,7 @@
                             @if($logoUrl)
                                 <img src="{{ $logoUrl }}" alt="{{ $companyNameEn }} logo">
                             @else
-                                <span class="logo-placeholder">JTB</span>
+                                <span class="logo-placeholder">{{ mb_substr($companyNameEn, 0, 3) }}</span>
                             @endif
                         </div>
                     </div>
@@ -758,7 +803,7 @@
                             @if($photoUrl)
                                 <img src="{{ $photoUrl }}" alt="{{ $nameEn }}">
                             @else
-                                <span>{{ $initials ?: 'JTB' }}</span>
+                                <span>{{ $initials ?: mb_substr($companyNameEn, 0, 3) }}</span>
                             @endif
                         </div>
 
@@ -779,8 +824,12 @@
                         </div>
                     </div>
 
-                    @if($departmentName || $groupName)
+                    @if($branchName || $departmentName || $groupName)
                         <div class="meta-pills">
+                            @if($branchName)
+                                <span class="pill">{{ $branchName }}</span>
+                            @endif
+
                             @if($departmentName)
                                 <span class="pill">{{ $departmentName }}</span>
                             @endif
@@ -799,8 +848,8 @@
                                 <a
                                     class="action-button {{ $action['key'] === 'whatsapp' ? 'primary' : '' }}"
                                     href="{{ $action['href'] }}"
-                                    target="{{ in_array($action['key'], ['website', 'map']) ? '_blank' : '_self' }}"
-                                    rel="{{ in_array($action['key'], ['website', 'map']) ? 'noopener noreferrer' : '' }}"
+                                    target="{{ in_array($action['key'], ['website', 'map', 'maps']) ? '_blank' : '_self' }}"
+                                    rel="{{ in_array($action['key'], ['website', 'map', 'maps']) ? 'noopener noreferrer' : '' }}"
                                     aria-label="{{ $action['label'] }}"
                                 >
                                     <span class="label">{{ $action['label'] }}</span>
