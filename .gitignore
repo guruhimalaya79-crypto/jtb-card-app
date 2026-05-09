@@ -17,3 +17,6 @@ Thumbs.db
 
 # Local backup
 backups/
+
+# Local deployment packages
+deployment-packages/
