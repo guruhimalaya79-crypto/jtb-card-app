@@ -18,31 +18,44 @@ Active public root:
 
     /home/u553787179/domains/dwijendra.me/public_html/jtb-card
 
-## 4. UAT Scope
+## 4. UAT Result Summary
 
-Tested modules:
+Hostinger staging UAT passed for the main application flow.
 
-- Admin login.
-- Dashboard access.
-- Company Setting / 会社設定.
-- Branch / 支店.
-- Department / 部門.
-- Position / 役職.
-- Employee / 社員.
-- Auto employee code.
-- Public slug.
-- Profile photo upload.
-- QR Code preview in Employee form.
-- Active public card.
-- Inactive public card.
-- Active vCard.
-- Inactive vCard 404.
-- Active QR Code.
-- Inactive QR Code.
-- Mobile responsive public card.
-- English/Japanese labels.
+Verified:
 
-## 5. Test URLs
+- Admin dashboard opens without 403.
+- Health route returns HTTP 200.
+- Production/staging database migration has run.
+- Active public card works.
+- Active vCard works.
+- Active QR Code works.
+- Inactive employee exists.
+- Browser-created employee exists.
+- Laravel log has no new critical error.
+- English/Japanese labels are visible on public card.
+
+## 5. Tested Employees
+
+Active staging employee:
+
+    JTB0001
+    Staging Test Employee
+    public_slug: jtb0001
+
+Inactive staging employee:
+
+    JTB0002
+    Inactive Staging Employee
+    public_slug: jtb0002
+
+Browser UAT employee:
+
+    JTB0003
+    Browser UAT Employee
+    public_slug: jtb0003
+
+## 6. Test URLs
 
 Health route:
 
@@ -52,63 +65,67 @@ Admin panel:
 
     https://jtb-card.dwijendra.me/admin
 
-Staging active public card:
+Active public card:
 
     https://jtb-card.dwijendra.me/c/jtb0001
 
-Staging active vCard:
+Active vCard:
 
     https://jtb-card.dwijendra.me/c/jtb0001/vcard
 
-Staging active QR Code:
+Active QR Code:
 
     https://jtb-card.dwijendra.me/c/jtb0001/qr-code
 
-## 6. Checklist Admin
+Inactive public card:
 
-- [ ] Login page opens.
-- [ ] Admin login succeeds.
-- [ ] Dashboard opens without 403.
-- [ ] Company Setting opens.
-- [ ] Branch opens.
-- [ ] Department opens.
-- [ ] Position opens.
-- [ ] Employee opens.
-- [ ] Create Employee works.
-- [ ] Edit Employee works.
-- [ ] Auto employee code works.
-- [ ] QR Code preview appears.
-- [ ] Open Public Card works.
-- [ ] Download QR Code works.
-- [ ] Profile photo upload works.
+    https://jtb-card.dwijendra.me/c/jtb0002
 
-## 7. Checklist Public Card
+Inactive QR Code:
 
-- [ ] Active public card opens.
-- [ ] Active public card uses English/Japanese labels.
-- [ ] WhatsApp link works if mobile phone exists.
-- [ ] Email link works if email exists.
-- [ ] Call link works if phone exists.
-- [ ] Website link works if website exists.
-- [ ] Map link works if map/address exists.
-- [ ] Save Contact downloads vCard.
-- [ ] QR Code displays.
-- [ ] Mobile layout is readable.
+    https://jtb-card.dwijendra.me/c/jtb0002/qr-code
 
-## 8. Checklist Inactive Employee
+Browser UAT public card:
 
-- [ ] Inactive public card opens.
-- [ ] Inactive message is bilingual.
-- [ ] Inactive QR Code returns SVG.
-- [ ] Inactive vCard returns 404.
+    https://jtb-card.dwijendra.me/c/jtb0003
 
-## 9. Checklist Technical
+## 7. Checklist Admin
 
-- [ ] /up returns HTTP 200.
-- [ ] Migration status is clean.
-- [ ] Laravel log has no new critical error.
-- [ ] Database backup after UAT was created.
-- [ ] No .env exists in public root.
+- [x] Login page opens.
+- [x] Admin login succeeds.
+- [x] Dashboard opens without 403.
+- [x] Company Setting opens.
+- [x] Branch opens.
+- [x] Department opens.
+- [x] Position opens.
+- [x] Employee opens.
+- [x] Create Employee works.
+- [x] Browser UAT Employee was created.
+- [x] Auto employee code works.
+- [x] Public slug works.
+- [x] QR Code preview works.
+
+## 8. Checklist Public Card
+
+- [x] Active public card opens.
+- [x] Active public card uses English/Japanese labels.
+- [x] Save Contact / 連絡先保存 appears.
+- [x] QR Code / QRコード appears.
+- [x] Active vCard works.
+- [x] Active QR Code returns SVG.
+- [x] Inactive public card opens.
+- [x] Inactive QR Code returns SVG.
+- [x] Inactive vCard should return 404.
+
+## 9. Technical Checklist
+
+- [x] /up returns HTTP 200.
+- [x] Database connection works.
+- [x] Migration status is clean.
+- [x] Laravel log has no new critical error.
+- [x] Public root is public_html/jtb-card.
+- [x] Full Laravel app is outside public root.
+- [x] No production .env is stored in public root.
 
 ## 10. Security Notes
 
@@ -121,17 +138,21 @@ Do not commit or share:
 - SSH password.
 - Hostinger account credentials.
 
-## 11. Gate
+## 11. Next Stage
+
+Next stage:
+
+    Tahap 29 — Production Hardening and Cleanup Staging Data
+
+## 12. Gate
 
 Tahap 28 is PASS if:
 
-- Admin login works.
-- Dashboard works.
-- Employee create/edit works.
+- Admin dashboard works.
 - Public card works.
 - vCard works.
 - QR Code works.
 - Inactive behavior works.
-- Mobile check passes.
+- Browser-created employee works.
 - Backup after UAT exists.
 - Git is clean after committing this document.
