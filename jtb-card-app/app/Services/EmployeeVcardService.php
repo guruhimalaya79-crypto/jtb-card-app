@@ -6,57 +6,70 @@ class EmployeeVcardService
 {
     public function make(mixed $employee, mixed $companySetting = null): string
     {
-        $employeeAttributes = $employee?->getAttributes() ?? [];
-        $companyAttributes = $companySetting?->getAttributes() ?? [];
+        $fullNameEn = $this->firstFilled($employee, ['full_name_en', 'name_en'])
+            ?? 'Staff';
 
-        $fullNameEn = $employeeAttributes['full_name_en']
-            ?? $employeeAttributes['name_en']
-            ?? 'JTB Staff';
-
-        $fullNameJa = $employeeAttributes['full_name_ja']
-            ?? $employeeAttributes['name_ja']
-            ?? null;
+        $fullNameJa = $this->firstFilled($employee, ['full_name_ja', 'name_ja']);
 
         $displayName = $fullNameJa
             ? $fullNameEn . ' / ' . $fullNameJa
             : $fullNameEn;
 
-        $positionTitleEn = $employee?->position?->title_en
-            ?? $employee?->position?->name_en
-            ?? $employeeAttributes['title_en']
-            ?? null;
+        $titleEn = method_exists($employee, 'resolvedTitleEn')
+            ? $employee->resolvedTitleEn()
+            : null;
 
-        $departmentNameEn = $employee?->department?->name_en ?? null;
+        $titleEn ??= $this->firstFilled($employee, ['display_title_en', 'title_en', 'job_title_en'])
+            ?? $this->firstFilled(data_get($employee, 'position'), ['title_en', 'name_en']);
 
-        $companyNameEn = $companyAttributes['company_name_en'] ?? 'PT JTB Bali';
+        $titleJa = method_exists($employee, 'resolvedTitleJa')
+            ? $employee->resolvedTitleJa()
+            : null;
 
-        $companyNameJa = $companyAttributes['company_name_ja'] ?? null;
+        $titleJa ??= $this->firstFilled($employee, ['display_title_ja', 'title_ja', 'job_title_ja'])
+            ?? $this->firstFilled(data_get($employee, 'position'), ['title_ja', 'name_ja']);
+
+        $departmentNameEn = $this->firstFilled(data_get($employee, 'department'), ['name_en', 'name']);
+        $departmentNameJa = $this->firstFilled(data_get($employee, 'department'), ['name_ja']);
+
+        $branch = data_get($employee, 'branch');
+
+        $branchNameEn = $this->firstFilled($branch, ['name_en', 'name']);
+        $branchNameJa = $this->firstFilled($branch, ['name_ja']);
+
+        $companyNameEn = $this->firstFilled($companySetting, ['company_name_en', 'name_en'])
+            ?? 'Company';
+
+        $companyNameJa = $this->firstFilled($companySetting, ['company_name_ja', 'name_ja']);
 
         $organization = $companyNameJa
             ? $companyNameEn . ' / ' . $companyNameJa
             : $companyNameEn;
 
-        $email = $employeeAttributes['email'] ?? null;
+        $email = $this->firstFilled($employee, ['email'])
+            ?? $this->firstFilled($branch, ['email'])
+            ?? $this->firstFilled($companySetting, ['email_general']);
 
-        $officePhone = $employeeAttributes['phone']
-            ?? $employeeAttributes['office_phone']
-            ?? $companyAttributes['phone']
-            ?? null;
+        $officePhone = $this->firstFilled($employee, ['phone', 'office_phone'])
+            ?? $this->firstFilled($branch, ['phone'])
+            ?? $this->firstFilled($companySetting, ['phone', 'office_phone']);
 
-        $mobilePhone = $employeeAttributes['mobile_phone'] ?? null;
+        $mobilePhone = $this->firstFilled($employee, ['mobile_phone']);
 
-        $website = $employeeAttributes['website']
-            ?? $companyAttributes['website']
-            ?? null;
+        $website = $this->firstFilled($employee, ['website'])
+            ?? $this->firstFilled($companySetting, ['website']);
 
-        $address = $employeeAttributes['address']
-            ?? $employeeAttributes['office_address']
-            ?? $companyAttributes['address_en']
-            ?? null;
+        $address = $this->firstFilled($employee, ['address', 'office_address'])
+            ?? $this->firstFilled($branch, ['address_en'])
+            ?? $this->firstFilled($companySetting, ['address_en', 'office_address', 'address']);
 
         $notes = collect([
             $fullNameJa ? 'Japanese name: ' . $fullNameJa : null,
+            $titleJa ? 'Japanese title: ' . $titleJa : null,
             $departmentNameEn ? 'Department: ' . $departmentNameEn : null,
+            $departmentNameJa ? 'Department JA: ' . $departmentNameJa : null,
+            $branchNameEn ? 'Branch: ' . $branchNameEn : null,
+            $branchNameJa ? 'Branch JA: ' . $branchNameJa : null,
         ])->filter()->implode('\\n');
 
         $lines = [
@@ -67,8 +80,8 @@ class EmployeeVcardService
             'ORG:' . $this->escape($organization),
         ];
 
-        if ($positionTitleEn) {
-            $lines[] = 'TITLE:' . $this->escape($positionTitleEn);
+        if ($titleEn) {
+            $lines[] = 'TITLE:' . $this->escape($titleEn);
         }
 
         if ($officePhone) {
@@ -102,22 +115,41 @@ class EmployeeVcardService
 
     public function filename(mixed $employee): string
     {
-        $employeeAttributes = $employee?->getAttributes() ?? [];
-
-        $name = $employeeAttributes['full_name_en']
-            ?? $employeeAttributes['name_en']
-            ?? $employeeAttributes['employee_code']
-            ?? 'jtb-contact';
+        $name = $this->firstFilled($employee, ['full_name_en', 'name_en', 'employee_code'])
+            ?? 'digital-contact';
 
         $filename = strtolower((string) $name);
         $filename = preg_replace('/[^a-z0-9]+/i', '-', $filename);
         $filename = trim((string) $filename, '-');
 
         if ($filename === '') {
-            $filename = 'jtb-contact';
+            $filename = 'digital-contact';
         }
 
         return $filename . '.vcf';
+    }
+
+    private function firstFilled(mixed $model, array $fields): ?string
+    {
+        if ($model === null) {
+            return null;
+        }
+
+        foreach ($fields as $field) {
+            $value = data_get($model, $field);
+
+            if ($value === null) {
+                continue;
+            }
+
+            $value = trim((string) $value);
+
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        return null;
     }
 
     private function escape(?string $value): string
